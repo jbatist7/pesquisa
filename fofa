@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="João Batista - jbatist7@gmail.com">
+<title>Sistema SWOT/TOWS Comunitário</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f1f5f3; --paper:#ffffff; --ink:#1c2a33; --muted:#5b6b73; --line:#cfd9d6;
+  --teal:#0e5a63; --teal-d:#0a444b; --teal-l:#dcecee; --mustard:#c99a1b; --danger:#a3321f;
+  --f:#1f7a4d; --fr:#c2691b; --o:#1f5fa8; --a:#a3321f;
+  --st-concluido:#e8f5e9; --st-abandonado:#eeeeee; --st-pausado:#fff8e1; --st-substituido:#e3f2fd;
+  --serif:'Bitter',Georgia,'Times New Roman',serif; --sans:'Public Sans','Segoe UI',system-ui,-apple-system,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--mustard);outline-offset:1px}
+
+/* topo */
+.top{background:var(--teal-d);color:#fff;padding:8px 20px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.top .brand{flex:1 1 420px;min-width:0;display:flex;align-items:center;gap:14px}
+.top .plaque{flex:none;background:#fff;border-radius:6px;padding:4px 8px}
+.top .plaque img{display:block;height:44px;width:auto}
+.top h1{font:700 17px/1.2 var(--serif);margin:0}
+.top h1 small{display:block;font:400 12px/1.35 var(--sans);opacity:.88;margin-top:1px}
+.top h1 small.dev{opacity:1;font-weight:500}
+.top a{color:#fff}
+.top .side{flex:0 1 700px;display:flex;flex-direction:column;gap:3px;align-items:flex-end;text-align:right}
+.top .btns{display:flex;gap:6px;flex-wrap:nowrap;justify-content:flex-end}
+.btn{border:1px solid transparent;background:var(--teal);color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:500;font-size:13.5px}
+.btn:hover{background:#0b4d55}
+.btn.ghost{background:transparent;border-color:rgba(255,255,255,.55);color:#fff}
+.btn.ghost:hover{background:rgba(255,255,255,.12)}
+.btn.sec{background:#fff;color:var(--teal-d);border-color:var(--line)}
+.btn.sec:hover{background:var(--teal-l)}
+.btn.warn{background:var(--danger)}
+.btn.warn:hover{background:#862a1a}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.savebar{font-size:11.5px;line-height:1.35;opacity:.92;max-width:700px}
+.saved{font-weight:600}
+.rlogo{text-align:center;margin-bottom:12px}.rlogo img{height:60px;width:auto}
+.hint2{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:3px}
+
+/* abas */
+#tabs{display:flex;gap:2px;overflow-x:auto;background:#e3ebe8;padding:4px 16px 0;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+#tabs button{border:0;background:transparent;padding:7px 12px;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap;color:var(--muted);font-weight:500}
+#tabs button:hover{background:#f1f5f3}
+#tabs button[aria-selected=true]{background:var(--paper);color:var(--teal-d);box-shadow:inset 0 -3px 0 var(--mustard)}
+
+main{padding:14px 24px 60px;max-width:1500px;margin:0 auto}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:18px}
+.card h2{font:700 19px/1.3 var(--serif);margin:0 0 6px;color:var(--teal-d)}
+.card h3{font:700 16px var(--serif);margin:18px 0 6px;color:var(--teal-d)}
+.muted{color:var(--muted);font-size:14px;margin:0 0 12px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.toolbar .spacer{flex:1}
+.count{font-size:13px;color:var(--muted)}
+.empty{padding:30px 10px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+
+/* tabelas estilo planilha */
+.tw{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:8px;background:#fff}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th{position:sticky;top:0;z-index:2;background:#e4eeee;text-align:left;padding:8px 10px;font-weight:600;border-bottom:2px solid var(--teal);border-right:1px solid #cddcdc;white-space:nowrap;font-size:13.5px}
+td{border-bottom:1px solid #e3e9e7;border-right:1px solid #eef2f0;padding:0;vertical-align:top;background:inherit}
+td.t{padding:8px 10px}
+td.n{width:36px;text-align:center;color:var(--muted);font-size:12px;padding-top:9px}
+td.calc{background:#f7faf9;padding:8px 10px;font-weight:600;text-align:center}
+td input,td textarea,td select{width:100%;border:0;background:transparent;padding:8px 10px;border-radius:0}
+td textarea{resize:vertical;min-height:64px;line-height:1.4}
+td input:focus,td textarea:focus,td select:focus{background:#fffdf0;outline:2px solid var(--mustard);outline-offset:-2px}
+td input[type=number]{text-align:center}
+tbody tr:hover td{background-color:#fbfdfc}
+tr.tp-forca td:first-child{box-shadow:inset 4px 0 var(--f)}
+tr.tp-fraqueza td:first-child{box-shadow:inset 4px 0 var(--fr)}
+tr.tp-oportunidade td:first-child{box-shadow:inset 4px 0 var(--o)}
+tr.tp-ameaca td:first-child{box-shadow:inset 4px 0 var(--a)}
+tr.st-concluido td{background:var(--st-concluido)}
+tr.st-abandonado td{background:var(--st-abandonado)}
+tr.st-pausado td{background:var(--st-pausado)}
+tr.st-substituido td{background:var(--st-substituido)}
+td.sticky,th.sticky{position:sticky;left:0;z-index:1}
+th.sticky{z-index:3}
+td.sticky{background:#fff;box-shadow:2px 0 0 #dfe7e4}
+tr[class^=st-] td.sticky{background:inherit}
+td .x{border:0;background:transparent;cursor:pointer;color:var(--muted);font-size:16px;padding:8px 10px}
+td .x:hover{color:var(--danger)}
+.hint{display:block;font-size:11.5px;color:var(--fr);padding:0 10px 6px}
+
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.b-FO{background:#dff1e6;color:#175c3a}.b-FA{background:#e5eefa;color:#17487f}
+.b-WO{background:#fdebd8;color:#8d4a10}.b-WA{background:#f8e0db;color:#7c2415}
+.c-nula{background:#eceff0;color:#5b6b73}.c-baixa{background:#e3f1e8;color:#235a3a}
+.c-media{background:#fff3cf;color:#7a5a00}.c-alta{background:#fde0c8;color:#8a4210}.c-muito{background:#f6d1ca;color:#7c2415}
+.p-critica{background:#f6d1ca;color:#7c2415}.p-alta{background:#fde0c8;color:#8a4210}.p-media{background:#fff3cf;color:#7a5a00}
+.tag{display:inline-block;margin-left:6px;font-size:11px;background:var(--teal-l);color:var(--teal-d);border-radius:4px;padding:0 6px}
+
+/* faixa de totais */
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:6px}
+.strip .it{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.strip .it b{font:700 22px var(--serif)}
+.strip .bar{height:7px;border-radius:4px;background:#e6ecea;margin-top:6px;overflow:hidden}
+.strip .bar i{display:block;height:100%}
+.strip .it.f b,.strip .it.f i{color:var(--f);background:none}.strip .it.f i{background:var(--f)}
+.strip .it.fr b{color:var(--fr)}.strip .it.fr i{background:var(--fr)}
+.strip .it.o b{color:var(--o)}.strip .it.o i{background:var(--o)}
+.strip .it.a b{color:var(--a)}.strip .it.a i{background:var(--a)}
+
+/* formularios simples */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--muted)}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:#fff;font-weight:400;color:var(--ink)}
+textarea.big{width:100%;min-height:360px;border:1px solid var(--line);border-radius:8px;padding:12px;background:#fff}
+.steps{counter-reset:s;list-style:none;padding:0;margin:10px 0}
+.steps li{counter-increment:s;position:relative;padding:6px 0 6px 40px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:5px;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;font-weight:600;display:grid;place-items:center;font-size:14px}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:10px 0}
+.legend div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px}
+
+/* relatorio */
+.report{max-width:900px;margin:0 auto}
+.report .rt{background:var(--teal);color:#fff;text-align:center;font:700 19px var(--serif);padding:14px;border-radius:8px 8px 0 0}
+.report .rs{background:#e4eeee;font:700 16px var(--serif);padding:8px 12px;margin-top:20px;border:1px solid #cddcdc;color:var(--teal-d)}
+.report .rg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-top:0}
+.report .rg>div{padding:8px 12px;border-top:1px solid #eef2f0;font-size:14px}
+.report .rg>div.h{background:#f4f7f6;font-weight:600;font-size:13px}
+.report .rg>div.note{color:var(--muted);font-style:italic;font-size:12.5px}
+.report .full{grid-column:1/-1}
+.report .meta{text-align:center;color:var(--muted);font-style:italic;font-size:13px;margin:8px 0}
+.report .ident{display:grid;grid-template-columns:250px 1fr;gap:6px 10px;margin:14px 0;align-items:center}
+.report .ident input{border:0;border-bottom:1px solid var(--line);padding:4px 2px;background:transparent}
+.report .sign{display:grid;grid-template-columns:1fr 1fr;gap:50px;margin-top:50px;text-align:center;font-size:13px}
+.report .sign div{border-top:1px solid #444;padding-top:6px}
+.cell-q{background:var(--teal);color:#fff;text-align:center;border-radius:3px}
+
+.foot{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 30px}
+.foot a{color:var(--teal-d)}
+.scale{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:8px 0 12px}
+.scale div{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13.5px}
+.q{margin-left:6px;width:20px;height:20px;border-radius:50%;border:1px solid var(--teal);background:#fff;color:var(--teal-d);font-weight:700;font-size:12px;line-height:1;cursor:pointer;padding:0;vertical-align:middle}
+.q:hover,.q[aria-expanded=true]{background:var(--teal);color:#fff}
+#helpPop{position:fixed;z-index:60;width:min(320px,calc(100vw - 16px));background:#fff;border:2px solid var(--teal);border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.22);font-size:14px;line-height:1.45}
+#helpPop b{display:block;font:700 15px var(--serif);color:var(--teal-d);margin-bottom:4px}
+.w5{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:8px 0 12px}
+.w5 textarea{min-height:58px;resize:vertical}
+.wk-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.wk-h .obj{font-weight:600;color:var(--teal-d)}
+.totalbar{display:flex;gap:10px;align-items:center;background:var(--teal-l);border-radius:8px;padding:8px 14px;font-size:15px}
+.totalbar b{font:700 19px var(--serif);color:var(--teal-d)}
+td.money{text-align:right;white-space:nowrap}
+tfoot td{background:#f1f5f3;font-weight:600;padding:8px 10px;border-top:2px solid var(--teal)}
+table.grid th.mth{min-width:38px;text-align:center;font-size:11.5px;padding:6px 4px}
+table.grid td.bc{text-align:right;font-size:12px;white-space:nowrap;padding:4px 8px}
+table.grid td.gc{min-width:38px;height:22px;border-right:1px solid #e3e9e7}
+table.grid td.gc.on{background:var(--teal)}
+table.grid tr.n0 td{background:#eef4f2;font-weight:600}
+table.grid td.t{font-size:13px}
+.report .tw{max-height:none;overflow:visible}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:50;pointer-events:none}
+#toast div{background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:90vw}
+#toast div.err{background:var(--danger)}
+
+@media (max-width:1100px){.top .btns{flex-wrap:wrap}}
+@media (max-width:720px){.top .side{align-items:flex-start;text-align:left}.top .btns{justify-content:flex-start}main{padding:14px 10px 50px}.top{padding:12px}.report .ident{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{
+  .top,#tabs,.noprint,#toast,#helpPop,.q{display:none!important}
+  body{background:#fff;font-size:12px}main{padding:0;max-width:none}
+  .card{border:0;padding:0}.report .rs,.report .rt{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .report .rg>div{break-inside:avoid}
+  table.grid td.gc.on,table.grid tr.n0 td,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .report table.grid td.t,.report table.grid th{font-size:10px}
+  .report table.grid td.bc{font-size:9.5px;padding:3px 4px}
+  .report .tw table{break-inside:auto}.report tr{break-inside:avoid}
+  @page{size:A4;margin:14mm}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="plaque"><img id="logoTop" alt="PLANEJE — FOFA Cruzada: Sistema Comunitário para Diagnóstico e Planejamento" src="data:image/png;base64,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"></div>
+    <h1>Sistema SWOT/TOWS Comunitário
+      <small>Diagnóstico, estratégias, plano de ação e acompanhamento para grupos e comunidades</small>
+      <small class="dev">Desenvolvido e disponibilizado por João Batista - <a href="mailto:jbatist7@gmail.com">jbatist7@gmail.com</a></small></h1>
+  </div>
+  <div class="side">
+    <div class="btns">
+      <button class="btn ghost" data-act="import">📥 Importar Excel</button>
+      <button class="btn" data-act="export" style="background:var(--mustard);color:#1c2a33">💾 Salvar em Excel</button>
+      <button class="btn ghost" data-act="print">🖨️ Relatório em PDF</button>
+      <button class="btn ghost" data-act="clear">🧹 Limpar tudo</button>
+    </div>
+    <div class="savebar"><span class="saved" id="saved">Salvo neste navegador</span> · Os dados não ficam salvos em espaço em nuvem, por isso é importante salvar em Excel para importar depois e não perder os dados.</div>
+  </div>
+</header>
+<nav id="tabs" role="tablist" aria-label="Seções do sistema"></nav>
+<main id="view"></main>
+<footer class="foot noprint">Sistema SWOT/TOWS Comunitário · Desenvolvido e disponibilizado por João Batista · <a href="mailto:jbatist7@gmail.com">jbatist7@gmail.com</a></footer>
+<div id="toast" aria-live="polite"></div>
+<input type="file" id="fileXlsx" accept=".xlsx" hidden>
+<input type="file" id="fileJson" accept=".json,application/json" hidden>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script>
+'use strict';
+/* ==========================================================================
+   SISTEMA SWOT/TOWS COMUNITÁRIO — versão web (HTML + JS + CSS)
+   Tudo roda no navegador. Os dados ficam no próprio aparelho do usuário
+   (localStorage) e podem ser salvos/importados em Excel (.xlsx) ou JSON.
+   ========================================================================== */
+
+/* ---------- constantes (equivalem ao CONFIG do Apps Script) ---------- */
+const TIPOS = ['Força','Fraqueza','Oportunidade','Ameaça'];
+const STATUS = ['Não Iniciado','Em Andamento','Concluído','Abandonado','Pausado','Substituído'];
+const STATUS_HIST = ['Concluído','Abandonado','Substituído'];
+const HIST_OPT = ['Manter o item aqui','Enviar para o Histórico'];
+const ESTR = {FO:'Potencialização / Expansão',FA:'Mitigação / Resiliência',WO:'Ajuste / Melhoria',WA:'Estabilização / Preservação'};
+const STORAGE_KEY = 'swot-tows-comunitario-v1';
+const TABS = [
+  ['tutorial','📖 Tutorial'],['ident','🏘️ Identificação'],['dados','📝 Dados'],['tows','🧩 Matriz TOWS'],['ranking','🏆 Ranking'],['gut','🔺 Matriz GUT'],
+  ['metas','🎯 Metas'],['plano','📋 Plano Operacional'],['trabalho','🛠️ Plano de trabalho'],['indicadores','📈 Indicadores'],
+  ['cronograma','🗓️ Cronograma'],['historico','🗃️ Histórico'],['relatorio','📊 Relatório'],
+  ['rascunho','✏️ Rascunho'],['config','⚙️ Configurações']
+];
+
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const LOGO = document.getElementById('logoTop').src;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = Number(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0; };
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const pad = (n,l) => String(n).padStart(l,'0');
+const norm = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const pk = (v,d) => (v === undefined || v === null || v === '') ? d : v;
+const isoDate = d => d.getFullYear()+'-'+pad(d.getMonth()+1,2)+'-'+pad(d.getDate(),2);
+const todayISO = () => isoDate(new Date());
+const fmtBR = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso||''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+function addMonthsISO(n){
+  const b = new Date(), d = new Date(b.getFullYear(), b.getMonth()+n, 1);
+  d.setDate(Math.min(b.getDate(), new Date(d.getFullYear(), d.getMonth()+1, 0).getDate()));
+  return isoDate(d);
+}
+function parseDateAny(v){
+  if (v instanceof Date) return v.getUTCFullYear()+'-'+pad(v.getUTCMonth()+1,2)+'-'+pad(v.getUTCDate(),2);
+  const s = String(v ?? '').trim(); let m;
+  if ((m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(s))) return `${m[3]}-${m[2]}-${m[1]}`;
+  if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s))) return `${m[1]}-${m[2]}-${m[3]}`;
+  return '';
+}
+const dateToCell = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso||''); return m ? new Date(Date.UTC(+m[1],+m[2]-1,+m[3])) : null; };
+const tipoCanon = s => ({forca:'Força',fraqueza:'Fraqueza',oportunidade:'Oportunidade',ameaca:'Ameaça'})[norm(s)] || '';
+const tipoSlug = s => norm(s);
+function toast(msg, type){
+  const d = document.createElement('div'); if (type) d.className = type; d.textContent = msg;
+  $('#toast').appendChild(d); setTimeout(() => d.remove(), type === 'err' ? 6000 : 3500);
+}
+
+/* ---------- estado e persistência ---------- */
+function defaultState(){
+  return { v:1, seq:1,
+    config:{ maxDados:30, maxTows:20, maxMetas:10, selecao:'melhores', nome:'', contato:'', municipio:'', tecnico:'', contatoResp:'', periodoIni:'', periodoFim:'' },
+    dados:[], plano:{}, manual:[], indic:{}, historico:[], gut:[], rascunho:'' };
+}
+function loadState(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY); if (!raw) return null;
+    return mergeState(JSON.parse(raw));
+  } catch(e){ return null; }
+}
+function mergeState(o){
+  const d = defaultState();
+  return Object.assign(d, o, { config:Object.assign(d.config, (o && o.config) || {}) });
+}
+let state = loadState() || defaultState();
+let saveTimer = null;
+function saveSoon(){
+  $('#saved').textContent = 'Salvando…';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); $('#saved').textContent = 'Salvo neste navegador'; }
+    catch(e){ $('#saved').textContent = '⚠️ Não foi possível salvar no navegador — use Salvar em Excel'; }
+  }, 350);
+}
+
+/* ---------- regras do sistema (portadas do Apps Script) ---------- */
+function criticidade(i){ if (i>=20) return 'Muito Alta'; if (i>=12) return 'Alta'; if (i>=6) return 'Média'; if (i>0) return 'Baixa'; return 'Nula'; }
+function metaSMART(tipo, s){
+  const m = {
+    'Potencialização / Expansão':'Ampliar capacidades em '+Math.round(s/5)+'% nos próximos 6 meses',
+    'Mitigação / Resiliência':'Reduzir '+Math.round(s/3)+' riscos críticos em 90 dias',
+    'Ajuste / Melhoria':'Fortalecer '+Math.round(s/4)+' aspectos em 120 dias',
+    'Estabilização / Preservação':'Proteger '+Math.round(s/2)+' vulnerabilidades em 60 dias'};
+  return m[tipo] || 'Definir meta específica';
+}
+function gerarAcoes(tipo){
+  return ({
+    'Potencialização / Expansão':'1) Mapear parceiros\n2) Construir proposta\n3) Implementar ações',
+    'Mitigação / Resiliência':'1) Fortalecer vantagens\n2) Criar proteção\n3) Monitorar riscos',
+    'Ajuste / Melhoria':'1) Capacitar equipe\n2) Melhorar processos\n3) Implementar ferramentas',
+    'Estabilização / Preservação':'1) Reduzir vulnerabilidades\n2) Plano de cuidado\n3) Fortalecer redes'})[tipo] || 'Definir ações';
+}
+function definirKPI(tipo){
+  return ({
+    'Potencialização / Expansão':'% Ampliação de Resultados',
+    'Mitigação / Resiliência':'Nível de Redução de Riscos',
+    'Ajuste / Melhoria':'Índice de Fortalecimento',
+    'Estabilização / Preservação':'Grau de Proteção'})[tipo] || 'Indicador';
+}
+function calcularPrioridade(s){ if (s>30) return 'Crítica'; if (s>15) return 'Alta'; return 'Média'; }
+function calcPct(b,m,a){ // % atingido (0–1). Serve para metas que sobem ou descem.
+  b = num(b); m = num(m); a = num(a);
+  const den = m - b; if (den === 0) return 0;
+  return clamp((a - b) / den, 0, 1);
+}
+const gutClass = s => s >= 64 ? 'Crítica' : s >= 27 ? 'Alta' : s >= 8 ? 'Média' : s > 0 ? 'Baixa' : '—';
+const money = n => (Number(n)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const custoDe = o => ((o && o.ativ) || []).reduce((t,a) => t + num(a.custo), 0);
+const firstLine = x => String(x||'').split('\n')[0].replace(/^\s*\d+[\)\.]\s*/,'').trim().slice(0,70);
+function objetivoTexto(cod,a,b){
+  const q = x => '“'+x+'”';
+  return ({ FO:() => `Potencializar ${q(a)} para aproveitar ${q(b)}`, FA:() => `Usar ${q(a)} para enfrentar ${q(b)}`,
+    WO:() => `Superar ${q(a)} para aproveitar ${q(b)}`, WA:() => `Reduzir os efeitos de ${q(a)} diante de ${q(b)}` })[cod]();
+}
+function planObj(key){
+  if (key.startsWith('man:')) return state.manual.find(x => 'man:'+x.id === key) || {};
+  return state.plano[key] || (state.plano[key] = {});
+}
+function splitDates(ini, fim, n){
+  const a = Date.parse(ini+'T00:00:00Z'), b = Date.parse(fim+'T00:00:00Z'); if (!isFinite(a) || !isFinite(b) || b < a) return [];
+  const seg = (b - a) / n, f = t => new Date(t).toISOString().slice(0,10), out = [];
+  for (let i=0; i<n; i++) out.push([f(a + seg*i + (i ? 86400000 : 0)), f(i === n-1 ? b : a + seg*(i+1))]);
+  return out;
+}
+/* grade de cronograma (meses ou trimestres) a partir das datas das ações e atividades */
+function gridModel(D){
+  const rows = []; let lo = null, hi = null;
+  const ok = x => /^\d{4}-\d{2}-\d{2}/.test(x||'') ? x.slice(0,10) : '';
+  const upd = (a,b) => [a,b].forEach(x => { if (!x) return; if (lo === null || x < lo) lo = x; if (hi === null || x > hi) hi = x; });
+  D.plano.forEach((r,i) => {
+    const ini = ok(r.inicio), fim = ok(r.fim);
+    rows.push({ nivel:0, nome:'Ação '+(i+1)+': '+(firstLine(r.acoes) || firstLine(r.objetivo)), resp:r.responsavel, ini, fim }); upd(ini,fim);
+    (r.ativ||[]).forEach(a => { if (!a.atividade && !a.inicio) return;
+      const ai = ok(a.inicio) || ini, af = ok(a.fim) || fim;
+      rows.push({ nivel:1, nome:a.atividade || '(atividade sem nome)', resp:a.responsavel || r.responsavel, ini:ai, fim:af }); upd(ai,af); });
+  });
+  if (!rows.length || lo === null) return { cols:[], rows:[], modo:'mes', b0:0 };
+  const mi = x => (+x.slice(0,4))*12 + (+x.slice(5,7)-1);
+  const modo = mi(hi) - mi(lo) > 17 ? 'tri' : 'mes';
+  const bi = x => modo === 'mes' ? mi(x) : Math.floor(mi(x)/3);
+  const b0 = bi(lo), b1 = Math.min(bi(hi), b0+23), nm = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'], cols = [];
+  for (let b=b0; b<=b1; b++) cols.push(modo === 'mes' ? nm[b%12]+'/'+String(Math.floor(b/12)).slice(2) : 'T'+((b%4)+1)+'/'+String(Math.floor(b/4)).slice(2));
+  rows.forEach(r => { r.on = cols.map((_,k) => { if (!r.ini || !r.fim) return false; return b0+k >= bi(r.ini) && b0+k <= bi(r.fim); }); });
+  return { cols, rows, modo, b0 };
+}
+function gridHtml(G){
+  if (!G.cols.length) return '<p class="muted">Preencha as datas das ações (Plano Operacional) e das atividades (Plano de trabalho) para montar a grade.</p>';
+  const body = G.rows.map(r => `<tr class="n${r.nivel}"><td class="t sticky" style="min-width:260px;${r.nivel?'padding-left:26px;font-weight:400':''}">${esc(r.nome)}</td><td class="t">${esc(r.resp)}</td><td class="t" style="white-space:nowrap">${fmtBR(r.ini)} a ${fmtBR(r.fim)}</td>${r.on.map(on => `<td class="gc${on?' on':''}"></td>`).join('')}</tr>`).join('');
+  return `<div class="tw"><table class="grid"><thead><tr><th class="sticky">Ação / atividade</th><th>Responsável</th><th>Período</th>${G.cols.map(c => `<th class="mth">${c}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>
+    <p class="muted" style="margin-top:6px">Cada coluna é um ${G.modo === 'mes' ? 'mês' : 'trimestre'}. As células coloridas mostram o período previsto.</p>`;
+}
+const nf = v => v ? v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) : '';
+/* grade do orçamento: o custo de cada atividade é distribuído pelos meses (ou trimestres) entre as datas de início e fim */
+function budgetModel(D){
+  const G = gridModel(D), cols = G.cols, n = cols.length, b0 = G.b0, modo = G.modo;
+  const ok = x => /^\d{4}-\d{2}-\d{2}/.test(x||'') ? x.slice(0,10) : '';
+  const bidx = d => { const mi = (+d.slice(0,4))*12 + (+d.slice(5,7)-1); return (modo === 'mes' ? mi : Math.floor(mi/3)) - b0; };
+  const spread = (ini, fim, cost) => {
+    const vals = Array(n).fill(0); if (!cost) return { vals, sem:0 };
+    const a = Date.parse(ini+'T00:00:00Z'), b = Date.parse(fim+'T00:00:00Z');
+    if (!n || !ini || !fim || !isFinite(a) || !isFinite(b) || b < a) return { vals, sem:cost };
+    const dias = Math.round((b-a)/86400000) + 1;
+    for (let k=0; k<dias; k++){ const j = clamp(bidx(new Date(a + k*86400000).toISOString().slice(0,10)), 0, n-1); vals[j] += cost/dias; }
+    return { vals, sem:0 };
+  };
+  const rows = [], tot = { vals:Array(n).fill(0), sem:0, total:0 };
+  D.plano.forEach((r,i) => {
+    const ini = ok(r.inicio), fim = ok(r.fim), acts = [];
+    (r.ativ||[]).forEach(a => { const c = num(a.custo); acts.push(Object.assign({ nivel:1, nome:a.atividade || '(atividade sem nome)', total:c }, spread(ok(a.inicio) || ini, ok(a.fim) || fim, c))); });
+    const ar = { nivel:0, nome:'Ação '+(i+1)+': '+(firstLine(r.acoes) || firstLine(r.objetivo)), vals:Array(n).fill(0), sem:0, total:0 };
+    acts.forEach(x => { x.vals.forEach((v,j) => ar.vals[j] += v); ar.sem += x.sem; ar.total += x.total; });
+    rows.push(ar); acts.forEach(x => rows.push(x));
+    ar.vals.forEach((v,j) => tot.vals[j] += v); tot.sem += ar.sem; tot.total += ar.total;
+  });
+  const acum = []; let run = 0; tot.vals.forEach(v => { run += v; acum.push(run); });
+  return { cols, rows, tot, acum, modo, sem:tot.sem > 0, temCusto:tot.total > 0 };
+}
+function budgetHtml(B){
+  if (!B.temCusto) return '<p class="muted">Informe o valor em “Quanto custa (R$)” e as datas das atividades para montar a grade do orçamento.</p>';
+  const head = `<th class="sticky">Ação / atividade</th><th>Total (R$)</th>${B.cols.map(c => `<th class="mth" style="min-width:76px">${c}</th>`).join('')}${B.sem ? '<th class="mth" style="min-width:76px">Sem data</th>' : ''}`;
+  const body = B.rows.map(r => `<tr class="n${r.nivel}"><td class="t sticky" style="min-width:260px;${r.nivel ? 'padding-left:26px;font-weight:400' : ''}">${esc(r.nome)}</td><td class="bc">${nf(r.total)}</td>${r.vals.map(v => `<td class="bc">${nf(v)}</td>`).join('')}${B.sem ? `<td class="bc">${nf(r.sem)}</td>` : ''}</tr>`).join('');
+  const foot = `<tr><td class="sticky">Total do período</td><td class="bc">${nf(B.tot.total)}</td>${B.tot.vals.map(v => `<td class="bc">${nf(v)}</td>`).join('')}${B.sem ? `<td class="bc">${nf(B.tot.sem)}</td>` : ''}</tr>
+    <tr><td class="sticky">Acumulado</td><td class="bc"></td>${B.acum.map(v => `<td class="bc">${nf(v)}</td>`).join('')}${B.sem ? '<td class="bc"></td>' : ''}</tr>`;
+  return `<div class="tw"><table class="grid"><thead><tr>${head}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
+    <p class="muted" style="margin-top:6px">Valores em reais. O custo de cada atividade é distribuído pelos ${B.modo === 'mes' ? 'meses' : 'trimestres'} entre a data de início e a de término, em proporção aos dias. Atividade sem data entra na coluna “Sem data”.</p>`;
+}
+const tendencia = p => p >= 0.8 ? '✓' : p >= 0.5 ? '⚠' : '✗';
+const stClass = s => ({'Concluído':'st-concluido','Abandonado':'st-abandonado','Pausado':'st-pausado','Substituído':'st-substituido'})[s] || '';
+const quarterIdx = iso => { const m=/^(\d{4})-(\d{2})/.exec(iso||''); return m ? (+m[1])*4 + Math.floor((+m[2]-1)/3) : null; };
+const quarterLabel = qi => `T${(qi%4)+1}/${Math.floor(qi/4)}`;
+
+/* ---------- cálculo central: tudo que é "derivado" dos Dados ---------- */
+function compute(){
+  const C = state.config;
+  const dados = state.dados.map(d => {
+    const imp = num(d.pontuacao) * (num(d.peso) || 1);
+    return { impacto:imp, crit:criticidade(imp) };
+  });
+  const totais = { 'Força':0, 'Fraqueza':0, 'Oportunidade':0, 'Ameaça':0 };
+  const G = { 'Força':[], 'Fraqueza':[], 'Oportunidade':[], 'Ameaça':[] };
+  state.dados.forEach((d,i) => {
+    const t = tipoCanon(d.tipo); if (!t) return;
+    totais[t] += dados[i].impacto;
+    if (d.fator && dados[i].impacto !== 0) G[t].push({ fator:d.fator, impacto:dados[i].impacto });
+  });
+
+  // Matriz TOWS
+  const combos = cap => {
+    const out = [];
+    const add = (c,a,b) => { if (out.length < cap) out.push([c, ESTR[c], a.fator+' + '+b.fator, a.impacto+b.impacto, a.fator, b.fator]); };
+    G['Força'].forEach(f => { G['Oportunidade'].forEach(o => add('FO',f,o)); G['Ameaça'].forEach(a => add('FA',f,a)); });
+    G['Fraqueza'].forEach(f => { G['Oportunidade'].forEach(o => add('WO',f,o)); G['Ameaça'].forEach(a => add('WA',f,a)); });
+    return out;
+  };
+  const todas = combos(Infinity);
+  let tows;
+  if (C.selecao === 'original') tows = combos(C.maxTows);
+  else tows = todas.map((r,i)=>({r,i})).sort((a,b)=>b.r[3]-a.r[3]||a.i-b.i).slice(0,C.maxTows).sort((a,b)=>a.i-b.i).map(x=>x.r);
+
+  // Ranking
+  const ranking = tows.map(r=>({cod:r[0],estrategia:r[1],desc:r[2],score:r[3],objetivo:objetivoTexto(r[0],r[4],r[5])})).sort((a,b)=>b.score-a.score)
+    .map((r,i)=>Object.assign({pos:i+1}, r));
+
+  // Metas (top N, pulando estratégias que já foram para o Histórico)
+  const arquivadas = new Set(state.historico.map(h => h.key));
+  const metas = [];
+  for (const r of ranking){
+    if (metas.length >= C.maxMetas) break;
+    if (arquivadas.has('obj:'+r.desc)) continue;
+    metas.push({ cruz:r.desc, objetivo:r.objetivo, estrategia:r.estrategia, meta:metaSMART(r.estrategia, r.score), score:r.score });
+  }
+
+  // Plano Operacional
+  const plano = [], defs = {};
+  const derivados = metas.slice(0, C.maxTows);
+  derivados.forEach((m, idx) => {
+    const key = 'obj:'+m.cruz, o = state.plano[key] || (state.plano[key] = {});
+    if (!o.inicio) o.inicio = addMonthsISO(idx);        // datas padrão ficam fixas depois de geradas
+    if (!o.fim) o.fim = addMonthsISO(idx+3);
+    const def = { objTxt:m.objetivo, meta:m.meta, acoes:gerarAcoes(m.estrategia), responsavel:'A definir', recursos:'A definir',
+      kpi:definirKPI(m.estrategia), metaNum:Math.min(100, Math.round(m.score*2.5)), status:'Não Iniciado',
+      riscos:'A identificar', historico:HIST_OPT[0] };
+    defs[key] = def;
+    const row = { key, manual:false, cruz:m.cruz, objetivo:pk(o.objTxt,def.objTxt), tipo:m.estrategia, score:m.score,
+      meta:pk(o.meta,def.meta), acoes:pk(o.acoes,def.acoes), responsavel:pk(o.responsavel,def.responsavel),
+      inicio:o.inicio, fim:o.fim, recursos:pk(o.recursos,def.recursos), kpi:pk(o.kpi,def.kpi),
+      metaNum:pk(o.metaNum,def.metaNum), status:pk(o.status,def.status), riscos:pk(o.riscos,def.riscos),
+      prioridade:calcularPrioridade(m.score), historico:pk(o.historico,def.historico),
+      por:o.por||'', onde:o.onde||'', como:o.como||'', ativ:o.ativ||[] };
+    row.custo = custoDe(row);
+    plano.push(row);
+    state.manual.filter(x => x.after === key).forEach(x => plano.push(manualRow(x, row)));
+  });
+  state.manual.filter(x => !derivados.some(m => 'obj:'+m.cruz === x.after)).forEach(x => plano.push(manualRow(x)));
+  const custoTotal = plano.reduce((t,r) => t + r.custo, 0);
+
+  // Indicadores
+  const kpis = {};
+  plano.slice(0,50).forEach(r => { if (r.kpi && !(r.kpi in kpis)) kpis[r.kpi] = num(r.metaNum); });
+  const lista = Object.keys(kpis);
+  Object.keys(state.indic).forEach(k => {
+    const v = state.indic[k];
+    if (!(k in kpis) && v && (v.baseline !== '' && v.baseline != null || v.atual !== '' && v.atual != null)) { kpis[k] = num(v.meta); lista.push(k); }
+  });
+  const indic = lista.map(k => {
+    const v = state.indic[k] || {};
+    const p = calcPct(v.baseline, kpis[k], v.atual);
+    return { kpi:k, baseline:pk(v.baseline,''), meta:kpis[k], atual:pk(v.atual,''), pct:p, tend:tendencia(p) };
+  });
+
+  // Cronograma (trimestres reais a partir das datas do plano)
+  const vistos = new Set(), cr = [];
+  plano.slice(0,20).forEach(r => {
+    if (!r.objetivo || vistos.has(r.objetivo)) return; vistos.add(r.objetivo);
+    cr.push({ objetivo:r.objetivo, qi:quarterIdx(r.inicio), qf:quarterIdx(r.fim), status:r.status === 'Não Iniciado' ? 'Planejado' : r.status });
+  });
+  const qs = cr.flatMap(c => [c.qi, c.qf]).filter(x => x != null);
+  let q0 = qs.length ? Math.min(...qs) : null, q1 = qs.length ? Math.max(...qs) : null;
+  if (q0 != null && q1 - q0 > 11) q1 = q0 + 11;
+  const cols = []; if (q0 != null) for (let q=q0; q<=q1; q++) cols.push(q);
+  const cronograma = { cols, linhas:cr };
+
+  const gut = state.gut.map(x => { const g=num(x.g), u=num(x.u), t=num(x.t), sc = g&&u&&t ? g*u*t : 0; return { score:sc, cls:gutClass(sc) }; });
+  gut.map((r,i)=>({s:r.score,i})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||a.i-b.i).forEach((x,k)=>{ gut[x.i].pos = k+1; });
+  return { dados, totais, G, gut, tows, totalPossivel:todas.length, ranking, metas, plano, defs, custoTotal, indic, cronograma };
+}
+function manualRow(x, par){
+  const r = Object.assign({}, x, { key:'man:'+x.id, manual:true, cruz:par ? par.cruz : String(x.after||'').replace(/^obj:/,''),
+    prioridade:calcularPrioridade((par ? par.score : x.score) || 0), por:x.por||'', onde:x.onde||'', como:x.como||'', ativ:x.ativ||[] });
+  if (par){ r.objetivo = par.objetivo; r.tipo = par.tipo; r.score = par.score; }
+  r.custo = custoDe(r); return r;
+}
+
+/* ---------- mover para o Histórico ---------- */
+function checkMove(){
+  const D = compute(); let n = 0;
+  D.plano.forEach(r => {
+    if (r.historico === HIST_OPT[1] && STATUS_HIST.includes(r.status)){
+      const ind = D.indic.find(i => i.kpi === r.kpi);
+      const snap = Object.assign({}, r); delete snap.key; delete snap.manual; delete snap.prioridade; delete snap.custo;
+      snap.objTxt = r.manual ? undefined : (state.plano[r.key] || {}).objTxt;
+      if (r.manual) snap.id = state.manual.find(x => 'man:'+x.id === r.key)?.id;
+      state.historico.push({ key:r.key, cruz:r.cruz, data:todayISO(), objetivo:r.objetivo, tipo:r.tipo, meta:r.meta, acoes:r.acoes,
+        responsavel:r.responsavel, periodo:fmtBR(r.inicio)+' → '+fmtBR(r.fim), status:r.status, dataStatus:todayISO(),
+        pct: ind ? ind.pct : 0, obs:'', snap });
+      if (r.manual) state.manual = state.manual.filter(x => 'man:'+x.id !== r.key); else delete state.plano[r.key];
+      n++;
+    }
+  });
+  if (n) toast('✅ '+n+' item(ns) movido(s) para o Histórico');
+  return n;
+}
+function restaurar(i){
+  const h = state.historico[i]; if (!h) return; const s = Object.assign({}, h.snap || {});
+  s.historico = HIST_OPT[0]; if (!s.status || s.status === '') s.status = h.status;
+  if (h.key.startsWith('man:')){
+    delete s.cruz; delete s.objTxt; s.id = s.id || state.seq++; s.objetivo = h.objetivo; s.tipo = h.tipo; s.score = s.score || 0; state.manual.push(s);
+  } else {
+    ['objetivo','tipo','score','cruz','after','id'].forEach(k => delete s[k]); if (s.objTxt === undefined) delete s.objTxt; state.plano[h.key] = s;
+  }
+  state.historico.splice(i,1);
+  toast('↩️ Item restaurado no Plano Operacional');
+}
+
+/* ---------- modelo do relatório (usado na tela e no Excel) ---------- */
+function reportModel(D){
+  const T = D.totais, F=T['Força'], Fr=T['Fraqueza'], O=T['Oportunidade'], A=T['Ameaça'];
+  let texto = `Forças: ${F} | Fraquezas: ${Fr} | Oportunidades: ${O} | Ameaças: ${A}`;
+  let leitura;
+  if (F > Fr && O > A) leitura = 'Predomínio de potencialização, ambiente favorável à expansão comunitária.';
+  else if (Fr > F && A > O) leitura = 'Predomínio de cuidados, necessidade de fortalecimento estrutural e proteção de conquistas.';
+  else leitura = 'Configuração estratégica mista, exigindo equilíbrio entre fortalecimento interno e adaptação ao contexto.';
+  const top5 = D.ranking.slice(0,5).map((r,i) => `${i+1}. ${r.objetivo} — ${r.estrategia} (Pontuação: ${r.score})`);
+  const orc = D.plano.map((r,i) => ({ acao:'Ação '+(i+1)+': '+(firstLine(r.acoes) || firstLine(r.objetivo)), n:(r.ativ||[]).length, sub:r.custo }));
+  const gut = state.gut.map((x,i)=>({x,r:D.gut[i]})).filter(o=>o.r.pos && o.r.pos<=3).sort((a,b)=>a.r.pos-b.r.pos)
+    .map(o=>`${o.r.pos}. ${o.x.problema||'(sem nome)'} (G${o.x.g} × U${o.x.u} × T${o.x.t} = ${o.r.score} · ${o.r.cls})`);
+  const plano = D.plano.filter(r => !STATUS_HIST.includes(r.status) && String(r.acoes||'').trim()).slice(0,5).map(r => {
+    const a = String(r.acoes).replace(/\s*\n\s*/g,' ');
+    return { acao: a.length > 80 ? a.slice(0,80)+'...' : a, prazo:`👤 ${r.responsavel}\n📅 ${fmtBR(r.inicio)} a ${fmtBR(r.fim)}` };
+  });
+  const kpis = D.indic.slice(0,5).map(i => ({ kpi:i.kpi, situacao:`Meta: ${Math.round(i.meta)}% | Atual: ${i.atual === '' ? 0 : i.atual}% ${i.tend}` }));
+  const crono = D.cronograma.linhas.slice(0,4).map(c => {
+    let t = 'A definir';
+    if (c.qi != null && c.qf != null) t = c.qi === c.qf ? quarterLabel(c.qi) : quarterLabel(c.qi)+' a '+quarterLabel(c.qf);
+    return { ini:c.objetivo.slice(0,60), trim:t };
+  });
+  return { texto, leitura, top5, gut, orc, orcTotal:D.custoTotal, orcGrid:budgetModel(D), grid:gridModel(D), plano, kpis, crono, nome:state.config.nome, contato:state.config.contato,
+    municipio:state.config.municipio, tecnico:state.config.tecnico, contatoResp:state.config.contatoResp,
+    periodo:(()=>{ const i=state.config.periodoIni, f=state.config.periodoFim; return i&&f ? fmtBR(i)+' a '+fmtBR(f) : i ? 'A partir de '+fmtBR(i) : f ? 'Até '+fmtBR(f) : ''; })(), gerado:new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}),
+    orient:['✅ Revisite este relatório a cada 3 meses.','✅ As prioridades (Top 5) guiam decisões de curto prazo.','✅ Atualize os KPIs mensalmente.','✅ Para ajustar: edite a aba Dados — tudo é recalculado automaticamente.'] };
+}
+
+/* ==========================================================================
+   TELAS
+   ========================================================================== */
+let tab = state.dados.length ? 'dados' : 'tutorial';
+let lastTab = null;
+
+function stripHtml(T){
+  const mx = Math.max(1, ...Object.values(T));
+  const it = (cls,lab,v) => `<div class="it ${cls}"><span>${lab}</span><br><b>${v}</b><div class="bar"><i style="width:${Math.round(v/mx*100)}%"></i></div></div>`;
+  return it('f','Forças',T['Força'])+it('fr','Fraquezas',T['Fraqueza'])+it('o','Oportunidades',T['Oportunidade'])+it('a','Ameaças',T['Ameaça']);
+}
+const emptyMsg = (t,s,btn) => `<div class="empty"><b>${t}</b>${s}${btn||''}</div>`;
+const goDados = '<p><button class="btn" data-act="go" data-tab="dados">Ir para a aba Dados</button></p>';
+const wrap = (head,body,extra='') => `<div class="tw ${extra}"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+const HELP = {
+  'ID':'Código do fator (D001, D002…). O sistema preenche sozinho; só mude se quiser outro código.',
+  'Tipo':'Força e Fraqueza são coisas do próprio grupo (internas). Oportunidade e Ameaça vêm de fora (mercado, governo, clima). Exemplo: “feira semanal consolidada” é uma Força; “seca prolongada” é uma Ameaça.',
+  'Fator':'Nome curto do ponto analisado, em poucas palavras. Exemplo: “Baixo acesso a crédito”. É esse nome que aparece nas estratégias.',
+  'Descrição':'Opcional. Explique melhor o fator, com exemplos ou dados.',
+  'Pontuação (0-10)':'Nota de intensidade: quão forte é a força ou oportunidade, ou quão grave é a fraqueza ou ameaça. 0 = nada, 10 = máximo. Aceita meio ponto (7,5). Fator com nota 0 não entra nas estratégias.',
+  'Peso (1-3)':'Importância do fator para o grupo: 1 = pouco importante, 2 = importante, 3 = muito importante.',
+  'Impacto':'Calculado sozinho: pontuação × peso (máximo 30). Não precisa preencher.',
+  'Criticidade':'Calculada sozinha a partir do impacto: Muito Alta (20 ou mais), Alta (12 a 19), Média (6 a 11), Baixa (1 a 5), Nula (0).',
+  'Problema':'Descreva em uma frase um problema que o grupo enfrenta. Exemplo: “Falta de transporte para a feira”.',
+  'Gravidade (1-5)':'Tamanho do dano se nada for feito. 1 = sem gravidade, 3 = grave, 5 = extremamente grave.',
+  'Urgência (1-5)':'Quanto tempo temos para agir. 1 = pode esperar, 3 = o mais cedo possível, 5 = ação imediata.',
+  'Tendência (1-5)':'O que acontece se nada for feito. 1 = não vai piorar, 3 = piora a médio prazo, 5 = piora rapidamente.',
+  'G × U × T':'Calculado: Gravidade × Urgência × Tendência (de 1 a 125). Quanto maior, mais prioritário. Só aparece quando as três notas estão preenchidas.',
+  'Classificação':'Calculada: Crítica (64 ou mais), Alta (27 a 63), Média (8 a 26), Baixa (1 a 7).',
+  'Posição':'Ordem de prioridade: 1º = o que deve ser enfrentado primeiro. Calculada pela pontuação.',
+  'Observações':'Opcional. Anote causas, ideias, quem sabe mais sobre o assunto ou, no Histórico, o motivo do arquivamento.',
+  'Combinação':'FO = Força + Oportunidade. FA = Força + Ameaça. WO = Fraqueza + Oportunidade. WA = Fraqueza + Ameaça.',
+  'Estratégia':'Tipo de estratégia sugerida para essa combinação (potencializar, mitigar, ajustar ou estabilizar).',
+  'Descrição.tows':'Os dois fatores combinados. Exemplo: “Feira semanal consolidada + Compras públicas”.',
+  'Pontuação':'Calculada: soma dos impactos dos dois fatores. Quanto maior, mais prioritária a estratégia.',
+  'Objetivo':'Frase com verbo que diz o que o grupo quer alcançar. O sistema sugere o texto a partir do cruzamento de dois fatores; você pode reescrever. Use ➕ para acrescentar outras ações ao mesmo objetivo.',
+  'Ação (o quê)':'O nome da ação: o que será feito. É o mesmo campo “O quê” do Plano de trabalho (mudou aqui, muda lá). Descreva em uma frase que comece com um verbo (ex.: “Organizar a venda coletiva para escolas”). Detalhes como por quê, onde, como, atividades e custos ficam na aba Plano de trabalho.',
+  'Atividade':'Passo concreto dentro da ação. Ex.: “Visitar as escolas para apresentar os produtos”.',
+  'Objetivo da atividade':'Para que serve a atividade: o resultado que ela precisa trazer.',
+  'Metodologia':'Como a atividade será feita: reunião, oficina, visita, mutirão, curso…',
+  'Mat. didáticos':'Materiais necessários para fazer a atividade. Ex.: papel, canetas, fita adesiva, cartolina, projetor.',
+  'Meios de verificação / indicadores':'Como saber que a atividade foi feita: lista de presença, fotos, ata, relatório, número de pessoas atendidas…',
+  'Quanto custa (R$)':'Valor previsto para a atividade, em reais. O sistema soma o subtotal da ação e o custo total. Se não houver custo, deixe em branco.',
+  'Tipo de estratégia':'Calculado a partir da combinação (FO, FA, WO ou WA).',
+  'Meta SMART':'Meta Específica, Mensurável, Atingível, Relevante e com Tempo definido. O sistema sugere um texto; no Plano Operacional você pode reescrever com os números e prazos reais do grupo.',
+  'Ações (5W2H)':'Descreva o que fazer, por quê, onde, quando, quem, como e quanto custa. Escreva as etapas, uma por linha.',
+  'Ações':'Ações que foram planejadas para essa meta, como estavam no Plano Operacional.',
+  'Responsável':'Pessoa ou equipe que vai conduzir a ação.',
+  'Início':'Data prevista para começar a ação.',
+  'Fim':'Data prevista para terminar a ação.',
+  'Recursos':'O que é necessário para fazer a ação: dinheiro, equipamentos, tempo, parceiros.',
+  'KPI':'Indicador que mede o resultado da ação. Escolha um da lista ou escreva o seu.',
+  'Meta numérica (%)':'Quanto o indicador deve atingir, em % (de 0 a 100).',
+  'Status':'Em que pé está a ação. Concluído, Abandonado e Substituído permitem arquivá-la no Histórico.',
+  'Riscos':'O que pode dar errado e atrapalhar a ação. Exemplo: falta de recurso, chuva, desistência.',
+  'Prioridade':'Calculada pela pontuação da estratégia: Crítica (acima de 30), Alta (16 a 30), Média (até 15).',
+  '📤 Histórico':'Escolha “Enviar para o Histórico” para arquivar uma ação encerrada. Só funciona quando o status é Concluído, Abandonado ou Substituído.',
+  'Situação inicial (%)':'Valor do indicador antes de começar, em %. É o ponto de partida. Se não souber, deixe 0.',
+  'Meta':'Valor a atingir, definido no Plano Operacional (coluna Meta numérica).',
+  'Meta.hist':'Meta SMART da ação no momento em que foi arquivada.',
+  'Atual (%)':'Valor medido hoje, em %. Atualize todo mês.',
+  '% atingido':'Calculado: quanto do caminho entre a situação inicial e a meta já foi percorrido.',
+  'Tendência':'✓ = 80% ou mais da meta; ⚠ = de 50% a 79%; ✗ = abaixo de 50%.',
+  'Iniciativa':'Ação do Plano Operacional. As barras mostram os trimestres entre a data de início e a de fim (T1/2027 = 1º trimestre de 2027).',
+  'Data':'Dia em que a ação foi enviada ao Histórico.',
+  'Período':'Início → fim previstos da ação.',
+  'Data do status':'Dia em que o status final foi registrado.',
+  '% final':'Percentual atingido do indicador da ação quando foi arquivada.'
+};
+const hp = (l,k) => [l,k];
+const th = (...a) => a.map(x => { const l = Array.isArray(x) ? x[0] : x, k = Array.isArray(x) ? x[1] : x, h = HELP[k];
+  return `<th>${l}${h ? `<button class="q" type="button" data-act="help" data-k="${esc(k)}" data-l="${esc(l)}" title="${esc(h)}" aria-label="Ajuda sobre ${esc(l)}" aria-expanded="false">?</button>` : ''}</th>`; }).join('');
+function showHelp(btn){
+  const old = $('#helpPop'), same = old && old.dataset.k === btn.dataset.k; closeHelp(); if (same) return;
+  const pop = document.createElement('div'); pop.id = 'helpPop'; pop.dataset.k = btn.dataset.k; pop.setAttribute('role','dialog');
+  pop.innerHTML = '<b>'+esc(btn.dataset.l)+'</b>'+esc(HELP[btn.dataset.k]);
+  document.body.appendChild(pop); btn.setAttribute('aria-expanded','true');
+  const r = btn.getBoundingClientRect(), w = pop.offsetWidth;
+  pop.style.left = clamp(r.left - 10, 8, window.innerWidth - w - 8)+'px';
+  const below = r.bottom + 8, h = pop.offsetHeight;
+  pop.style.top = (below + h > window.innerHeight ? Math.max(8, r.top - h - 8) : below)+'px';
+}
+function closeHelp(){ const p = $('#helpPop'); if (p) p.remove(); document.querySelectorAll('.q[aria-expanded=true]').forEach(b => b.setAttribute('aria-expanded','false')); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHelp(); });
+window.addEventListener('scroll', closeHelp, true);
+const opts = (list, sel) => list.map(o => `<option${o===sel?' selected':''}>${esc(o)}</option>`).join('');
+const critCls = c => ({'Nula':'c-nula','Baixa':'c-baixa','Média':'c-media','Alta':'c-alta','Muito Alta':'c-muito'})[c];
+
+/* --- Tutorial --- */
+function viewTutorial(){
+  return `<section class="card"><h2>Como usar este sistema</h2>
+  <p class="muted">Uma ferramenta gratuita para grupos, associações, cooperativas e comunidades analisarem sua situação e transformarem o diagnóstico em plano de ação. Seus dados ficam só neste aparelho.</p>
+  <ol class="steps">
+    <li><b>Identifique a comunidade na aba Identificação:</b> nome, contato oficial, responsável pelo preenchimento e período de construção do plano.</li>
+    <li><b>Cadastre os fatores na aba Dados.</b> Para cada fator escolha o tipo, dê um nome curto, uma pontuação de 0 a 10 (quão forte ou grave é) e um peso de 1 a 3 (quão importante é para o grupo).</li>
+    <li><b>Veja as estratégias.</b> O sistema cruza os fatores (Matriz TOWS), ordena pelas maiores pontuações (Ranking) e propõe Metas.</li>
+    <li><b>Complete o Plano Operacional.</b> Defina responsável, datas, recursos, riscos e acompanhe o status de cada ação. Use ➕ para acrescentar outras ações ao mesmo objetivo.</li>
+    <li><b>Detalhe cada ação no Plano de trabalho:</b> 5W2H, atividades, responsáveis, datas e custos. O sistema soma tudo e monta o cronograma.</li>
+    <li><b>Priorize problemas com a Matriz GUT</b> (opcional): dê notas de 1 a 5 para Gravidade, Urgência e Tendência. O produto das três mostra o que atacar primeiro.</li>
+    <li><b>Acompanhe os Indicadores.</b> Registre a situação inicial e o valor atual; o sistema calcula o percentual atingido.</li>
+    <li><b>Gere o Relatório</b> com as assinaturas e imprima ou salve em PDF para a reunião da comunidade.</li>
+    <li><b>Salve em Excel</b> sempre que quiser guardar uma cópia. Depois é só importar o arquivo para continuar de onde parou.</li>
+  </ol>
+  <div class="toolbar">
+    <button class="btn" data-act="go" data-tab="dados">Começar do zero</button>
+    <button class="btn sec" data-act="example">Carregar um exemplo</button>
+    <button class="btn sec" data-act="import">Importar arquivo Excel</button>
+  </div></section>
+  <section class="card"><h2>Sem internet? Preencha pelo Excel</h2>
+  <p class="muted">Quem está sem internet pode baixar um modelo em branco, preencher <b>somente a aba Dados</b> no próprio Excel e, quando tiver internet, usar <b>Importar Excel</b>. Todas as demais abas (Identificação, GUT, Matriz TOWS, Ranking, Metas, Plano Operacional, Plano de trabalho, Cronograma, Orçamento e Relatório) são geradas ou completadas no sistema depois da importação. O arquivo salvo traz uma aba <b>Tutorial</b> com esse passo a passo.</p>
+  <div class="toolbar"><button class="btn sec" data-act="export-blank">Baixar modelo em branco (Excel)</button></div></section>
+  <section class="card"><h2>O que significam as combinações</h2>
+  <div class="legend">
+    <div><span class="badge b-FO">FO</span> <b>Força + Oportunidade</b><br>${ESTR.FO}: usar o que temos de bom para aproveitar o que vem de fora.</div>
+    <div><span class="badge b-FA">FA</span> <b>Força + Ameaça</b><br>${ESTR.FA}: usar nossas forças para enfrentar riscos.</div>
+    <div><span class="badge b-WO">WO</span> <b>Fraqueza + Oportunidade</b><br>${ESTR.WO}: corrigir fraquezas para não perder oportunidades.</div>
+    <div><span class="badge b-WA">WA</span> <b>Fraqueza + Ameaça</b><br>${ESTR.WA}: proteger o grupo onde está mais vulnerável.</div>
+  </div>
+  <h3>Cálculos</h3>
+  <p class="muted"><b>Impacto</b> = pontuação × peso. <b>Criticidade</b>: Muito Alta (20 ou mais), Alta (12 a 19), Média (6 a 11), Baixa (acima de 0), Nula (0). A pontuação de cada combinação é a soma dos impactos dos dois fatores. Tipos de <i>Forças</i> e <i>Fraquezas</i> são fatores internos do grupo; <i>Oportunidades</i> e <i>Ameaças</i> vêm do ambiente externo.</p>
+  <h3>Sobre os seus dados</h3>
+  <p class="muted">Nada é enviado para a internet e os dados não ficam em espaço em nuvem. O sistema salva automaticamente no navegador, mas limpar o histórico do navegador ou trocar de aparelho apaga esses dados. Por isso, use <b>Salvar em Excel</b> com frequência e importe o arquivo quando precisar continuar.</p></section>`;
+}
+
+/* --- Identificação --- */
+function viewIdent(){
+  const c = state.config;
+  const f = (label,key,ph,type,hint) => `<label class="f">${label}<input type="${type||'text'}" data-act="cfg" data-f="${key}" value="${esc(c[key])}" placeholder="${esc(ph||'')}">${hint?`<span class="hint2">${hint}</span>`:''}</label>`;
+  return `<section class="card"><h2>Identificação da comunidade e do plano</h2>
+    <p class="muted">Preencha uma vez. Essas informações aparecem no Relatório (PDF) e no arquivo Excel.</p>
+    <h3>Comunidade</h3>
+    <div class="grid2">${f('Nome da comunidade','nome','Ex.: Associação das Mulheres do Sítio Alegria')}
+      ${f('Contato oficial da comunidade','contato','Telefone, WhatsApp ou e-mail','text','Contato que a comunidade usa oficialmente.')}
+      ${f('Município/UF','municipio','Cidade - UF')}</div>
+    <h3>Responsável pelo preenchimento</h3>
+    <div class="grid2">${f('Responsável pelo preenchimento do formulário','tecnico','Nome completo')}
+      ${f('Contato do responsável','contatoResp','Telefone, WhatsApp ou e-mail')}</div>
+    <h3>Período de construção do plano</h3>
+    <div class="grid2">${f('Data de início','periodoIni','','date')}${f('Data de término','periodoFim','','date','Pode deixar em branco enquanto o plano está em construção.')}</div>
+    </section>`;
+}
+
+/* --- Dados --- */
+function viewDados(D){
+  const C = state.config, n = state.dados.length;
+  const rows = state.dados.map((d,i) => {
+    const c = D.dados[i], t = tipoCanon(d.tipo);
+    return `<tr data-i="${i}" class="${t?'tp-'+tipoSlug(t):''}">
+      <td class="n">${i+1}</td>
+      <td style="width:78px"><input data-act="d" data-f="id" value="${esc(d.id)}" aria-label="ID"></td>
+      <td style="width:140px"><select data-act="d" data-f="tipo" aria-label="Tipo"><option value="">Escolha…</option>${opts(TIPOS,t)}</select></td>
+      <td style="min-width:200px"><input data-act="d" data-f="fator" value="${esc(d.fator)}" placeholder="Ex.: Feira semanal consolidada" aria-label="Fator"></td>
+      <td style="min-width:260px"><input data-act="d" data-f="descricao" value="${esc(d.descricao)}" placeholder="Detalhe, se quiser" aria-label="Descrição"></td>
+      <td style="width:96px"><input type="number" min="0" max="10" step="0.5" data-act="d" data-f="pontuacao" value="${esc(d.pontuacao)}" aria-label="Pontuação de 0 a 10"></td>
+      <td style="width:72px"><select data-act="d" data-f="peso" aria-label="Peso de 1 a 3">${opts(['1','2','3'],String(pk(d.peso,'1')))}</select></td>
+      <td class="calc imp" style="width:80px">${c.impacto}</td>
+      <td class="calc crit" style="width:120px"><span class="badge ${critCls(c.crit)}">${c.crit}</span></td>
+      <td style="width:44px"><button class="x" data-act="del-d" title="Remover fator" aria-label="Remover fator">✕</button></td></tr>`;
+  }).join('');
+  return `<section class="card"><h2>Fatores do diagnóstico</h2>
+    <p class="muted">Cadastre o que o grupo tem de bom e de ruim por dentro (forças e fraquezas) e o que vem de fora (oportunidades e ameaças).</p>
+    <div class="strip" id="strip">${stripHtml(D.totais)}</div>
+    <div class="toolbar"><button class="btn" data-act="add-d">➕ Adicionar fator</button>
+      <button class="btn sec" data-act="example">Carregar exemplo</button>
+      <span class="count" id="cntDados">${n} de ${C.maxDados} fatores</span></div>
+    ${n ? wrap(th('#','ID','Tipo','Fator','Descrição','Pontuação (0-10)','Peso (1-3)','Impacto','Criticidade',''), rows)
+        : emptyMsg('Nenhum fator cadastrado','Clique em “Adicionar fator” para começar ou carregue o exemplo.')}
+    </section>`;
+}
+function updateDadosRow(i){
+  const tr = document.querySelector(`#view tr[data-i="${i}"]`); if (!tr) return;
+  const d = state.dados[i], imp = num(d.pontuacao)*(num(d.peso)||1), c = criticidade(imp), t = tipoCanon(d.tipo);
+  tr.querySelector('.imp').textContent = imp;
+  tr.querySelector('.crit').innerHTML = `<span class="badge ${critCls(c)}">${c}</span>`;
+  tr.className = t ? 'tp-'+tipoSlug(t) : '';
+  const T = compute().totais; const s = $('#strip'); if (s) s.innerHTML = stripHtml(T);
+}
+function nextId(){
+  let m = 0; state.dados.forEach(d => { const x = /^D(\d+)$/.exec(d.id||''); if (x) m = Math.max(m,+x[1]); });
+  return 'D'+pad(Math.max(m, state.dados.length)+1, 3);
+}
+
+/* --- Matriz GUT --- */
+function viewGut(D){
+  const n = state.gut.length, sel = v => `<option value="">—</option>`+['1','2','3','4','5'].map(o=>`<option${String(v)===o?' selected':''}>${o}</option>`).join('');
+  const rows = state.gut.map((x,i) => { const r = D.gut[i]; return `<tr data-g="${i}">
+    <td class="n">${i+1}</td>
+    <td style="min-width:260px"><input data-act="g" data-f="problema" value="${esc(x.problema)}" placeholder="Descreva o problema" aria-label="Problema"></td>
+    <td style="width:100px"><select data-act="g" data-f="g" aria-label="Gravidade">${sel(x.g)}</select></td>
+    <td style="width:100px"><select data-act="g" data-f="u" aria-label="Urgência">${sel(x.u)}</select></td>
+    <td style="width:100px"><select data-act="g" data-f="t" aria-label="Tendência">${sel(x.t)}</select></td>
+    <td class="calc gs" style="width:110px">${r.score}</td>
+    <td class="calc gc" style="width:120px">${gutBadge(r.cls)}</td>
+    <td class="calc gp" style="width:90px">${r.pos ? r.pos+'º' : '—'}</td>
+    <td style="min-width:220px"><input data-act="g" data-f="obs" value="${esc(x.obs)}" placeholder="Observações" aria-label="Observações"></td>
+    <td style="width:44px"><button class="x" data-act="del-g" title="Remover problema" aria-label="Remover problema">✕</button></td></tr>`; }).join('');
+  return `<section class="card"><h2>Matriz GUT</h2>
+    <p class="muted">Liste os problemas do grupo e dê uma nota de 1 a 5 para cada critério. A pontuação é Gravidade × Urgência × Tendência (de 1 a 125): quanto maior, mais cedo o problema deve ser enfrentado.</p>
+    <div class="scale">
+      <div><b>Gravidade</b><br>1 = sem gravidade · 3 = grave · 5 = extremamente grave</div>
+      <div><b>Urgência</b><br>1 = pode esperar · 3 = o mais cedo possível · 5 = ação imediata</div>
+      <div><b>Tendência</b><br>1 = não vai piorar · 3 = piora a médio prazo · 5 = piora rapidamente</div>
+    </div>
+    <div class="toolbar"><button class="btn" data-act="add-g">➕ Adicionar problema</button>
+      <button class="btn sec" data-act="gut-import">Trazer fraquezas e ameaças da aba Dados</button>
+      <button class="btn sec" data-act="gut-sort">Ordenar por prioridade</button>
+      <span class="count">${n} problema(s) · Classificação: Crítica (64 ou mais), Alta (27 a 63), Média (8 a 26), Baixa (1 a 7)</span></div>
+    ${n ? wrap(th('#','Problema','Gravidade (1-5)','Urgência (1-5)','Tendência (1-5)','G × U × T','Classificação','Posição','Observações',''), rows)
+        : emptyMsg('Nenhum problema listado','Adicione os problemas à mão ou traga as fraquezas e ameaças que você já cadastrou.')}</section>`;
+}
+const gutBadge = c => c === '—' ? '—' : `<span class="badge ${({'Crítica':'p-critica','Alta':'p-alta','Média':'p-media','Baixa':'c-baixa'})[c]}">${c}</span>`;
+function updateGut(){
+  const D = compute();
+  document.querySelectorAll('#view tr[data-g]').forEach(tr => { const r = D.gut[+tr.dataset.g]; if (!r) return;
+    tr.querySelector('.gs').textContent = r.score; tr.querySelector('.gc').innerHTML = gutBadge(r.cls); tr.querySelector('.gp').textContent = r.pos ? r.pos+'º' : '—'; });
+}
+
+/* --- Matriz TOWS --- */
+function viewTows(D){
+  if (!D.tows.length) return `<section class="card"><h2>Matriz TOWS</h2>${emptyMsg('Ainda não há combinações','Cadastre ao menos um fator interno (força ou fraqueza) e um externo (oportunidade ou ameaça) com pontuação maior que zero.',goDados)}</section>`;
+  const body = D.tows.map(r => `<tr><td class="t"><span class="badge b-${r[0]}">${r[0]}</span></td><td class="t">${esc(r[1])}</td><td class="t">${esc(r[2])}</td><td class="t" style="text-align:center"><b>${r[3]}</b></td></tr>`).join('');
+  return `<section class="card"><h2>Matriz TOWS</h2>
+    <p class="muted">Mostrando ${D.tows.length} de ${D.totalPossivel} combinações possíveis. ${state.config.selecao==='original'?'Modo original: as primeiras combinações na ordem de cruzamento.':'Modo recomendado: as combinações de maior pontuação.'} Mude em Configurações.</p>
+    ${wrap(th('Combinação','Estratégia',hp('Descrição','Descrição.tows'),'Pontuação'), body)}</section>`;
+}
+function viewRanking(D){
+  if (!D.ranking.length) return `<section class="card"><h2>Ranking estratégico</h2>${emptyMsg('O ranking aparece quando houver combinações','',goDados)}</section>`;
+  const body = D.ranking.map(r => `<tr><td class="t" style="text-align:center"><b>${r.pos}º</b></td><td class="t"><span class="badge b-${r.cod}">${r.cod}</span></td><td class="t">${esc(r.estrategia)}</td><td class="t">${esc(r.desc)}</td><td class="t" style="text-align:center"><b>${r.score}</b></td></tr>`).join('');
+  return `<section class="card"><h2>Ranking estratégico</h2><p class="muted">Combinações ordenadas da maior para a menor pontuação.</p>
+    ${wrap(th('Posição','Combinação','Estratégia',hp('Descrição','Descrição.tows'),'Pontuação'), body)}</section>`;
+}
+function viewMetas(D){
+  if (!D.metas.length) return `<section class="card"><h2>Metas</h2>${emptyMsg('Sem metas por enquanto','As metas são geradas a partir das melhores estratégias do ranking.',goDados)}</section>`;
+  const body = D.metas.map(m => `<tr><td class="t">${esc(m.objetivo)}<span class="hint2">Cruzamento: ${esc(m.cruz)}</span></td><td class="t">${esc(m.estrategia)}</td><td class="t">${esc(m.meta)}</td><td class="t" style="text-align:center"><b>${m.score}</b></td></tr>`).join('');
+  return `<section class="card"><h2>Metas SMART</h2><p class="muted">As ${state.config.maxMetas} melhores estratégias viram metas. Estratégias já enviadas ao Histórico saem da lista e dão lugar à próxima do ranking. Para editar o objetivo ou a meta de uma ação, use o Plano Operacional.</p>
+    ${wrap(th('Objetivo','Tipo de estratégia','Meta SMART','Pontuação'), body)}</section>`;
+}
+
+/* --- Plano Operacional --- */
+function viewPlano(D){
+  if (!D.plano.length) return `<section class="card"><h2>Plano Operacional</h2>${emptyMsg('O plano é gerado a partir das Metas','Cadastre os fatores para gerar as primeiras ações.',goDados)}</section>`;
+  const kp = [...new Set(['% Ampliação de Resultados','Nível de Redução de Riscos','Índice de Fortalecimento','Grau de Proteção'].concat(D.plano.map(r=>r.kpi)))];
+  const body = D.plano.map((r,i) => {
+    const espera = r.historico === HIST_OPT[1] && !STATUS_HIST.includes(r.status);
+    return `<tr data-key="${esc(r.key)}" class="${stClass(r.status)}">
+    <td class="n">${i+1}</td>
+    <td class="sticky" style="min-width:270px;max-width:300px">${r.manual
+      ? `<div class="t">${esc(r.objetivo)}<span class="tag">ação adicional</span></div>`
+      : `<textarea data-act="p" data-f="objTxt" rows="4" aria-label="Objetivo">${esc(r.objetivo)}</textarea><span class="hint2" style="padding:0 10px 6px">Cruzamento: ${esc(r.cruz)}</span>`}</td>
+    <td class="t" style="min-width:130px">${esc(r.tipo)}</td>
+    <td style="min-width:220px"><textarea data-act="p" data-f="meta">${esc(r.meta)}</textarea></td>
+    <td style="min-width:260px"><textarea data-act="p" data-f="acoes" rows="4" placeholder="Descreva a ação (comece com um verbo)">${esc(r.acoes)}</textarea></td>
+    <td style="min-width:140px"><input data-act="p" data-f="responsavel" value="${esc(r.responsavel)}"></td>
+    <td style="min-width:140px"><input type="date" data-act="p" data-f="inicio" value="${esc(r.inicio)}"></td>
+    <td style="min-width:140px"><input type="date" data-act="p" data-f="fim" value="${esc(r.fim)}"></td>
+    <td style="min-width:160px"><textarea data-act="p" data-f="recursos">${esc(r.recursos)}</textarea></td>
+    <td style="min-width:190px"><input list="kpis" data-act="p" data-f="kpi" value="${esc(r.kpi)}"></td>
+    <td style="min-width:100px"><input type="number" min="0" max="100" step="1" data-act="p" data-f="metaNum" value="${esc(r.metaNum)}" title="Meta numérica em %"></td>
+    <td style="min-width:140px"><select data-act="p" data-f="status">${opts(STATUS,r.status)}</select></td>
+    <td style="min-width:180px"><textarea data-act="p" data-f="riscos">${esc(r.riscos)}</textarea></td>
+    <td class="calc" style="min-width:90px"><span class="badge p-${norm(r.prioridade)}">${r.prioridade}</span></td>
+    <td style="min-width:190px"><select data-act="p" data-f="historico">${opts(HIST_OPT,r.historico)}</select>${espera?'<span class="hint">Aguardando status Concluído, Abandonado ou Substituído</span>':''}</td>
+    <td style="min-width:120px;white-space:nowrap"><button class="x" data-act="add-a" title="Adicionar outra ação a este objetivo" aria-label="Adicionar outra ação a este objetivo">➕</button><button class="x" data-act="dup" title="Duplicar linha" aria-label="Duplicar linha">⧉</button>${r.manual?'<button class="x" data-act="del-m" title="Excluir esta linha" aria-label="Excluir esta linha">🗑</button>':''}</td></tr>`;
+  }).join('');
+  return `<section class="card"><h2>Plano Operacional</h2>
+    <p class="muted">Cada objetivo pode ter várias ações: use ➕ para acrescentar outra ação ao mesmo objetivo (aparece logo abaixo). O objetivo é sugerido pelo sistema a partir do cruzamento dos fatores, mas você pode reescrevê-lo. Detalhes de cada ação (por quê, onde, como, atividades e custos) ficam na aba <b>Plano de trabalho</b>. Para arquivar uma ação, deixe o status Concluído, Abandonado ou Substituído e escolha “Enviar para o Histórico”.</p>
+    <datalist id="kpis">${kp.map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
+    ${wrap(th('#','Objetivo','Tipo de estratégia','Meta SMART','Ação (o quê)','Responsável','Início','Fim','Recursos','KPI','Meta numérica (%)','Status','Riscos','Prioridade','📤 Histórico',''), body)}</section>`;
+}
+
+/* --- Plano de trabalho --- */
+function viewTrabalho(D){
+  if (!D.plano.length) return `<section class="card"><h2>Plano de trabalho</h2>${emptyMsg('Ainda não há ações','As ações vêm do Plano Operacional, que é gerado a partir dos Dados.',goDados)}</section>`;
+  const head = `<section class="card"><h2>Plano de trabalho</h2>
+    <p class="muted">Para cada ação do Plano Operacional, complete o 5W2H (O quê, Por quê, Onde, Quem, Quando, Como e Quanto) e liste as atividades com materiais, meios de verificação, responsável, datas e custo. Os valores são somados sozinhos: subtotal de cada ação e custo total. Se uma atividade se repete em outro período, use ⧉ para duplicá-la e mude as datas.</p>
+    <div class="totalbar">Custo total de todas as ações: <b class="wkTotal">${money(D.custoTotal)}</b></div></section>`;
+  const cards = D.plano.map((r,i) => {
+    const rows = (r.ativ||[]).map((a,j) => `<tr data-a="${j}"><td class="n">${j+1}</td>
+      <td style="min-width:210px"><textarea data-act="w" data-f="atividade" rows="2">${esc(a.atividade)}</textarea></td>
+      <td style="min-width:200px"><textarea data-act="w" data-f="objetivo" rows="2">${esc(a.objetivo)}</textarea></td>
+      <td style="min-width:200px"><textarea data-act="w" data-f="metodologia" rows="2">${esc(a.metodologia)}</textarea></td>
+      <td style="min-width:190px"><textarea data-act="w" data-f="materiais" rows="2" placeholder="Ex.: papel, canetas, fita adesiva">${esc(a.materiais)}</textarea></td>
+      <td style="min-width:210px"><textarea data-act="w" data-f="verificacao" rows="2" placeholder="Ex.: lista de presença, fotos, ata">${esc(a.verificacao)}</textarea></td>
+      <td style="min-width:140px"><input data-act="w" data-f="responsavel" value="${esc(a.responsavel)}"></td>
+      <td style="min-width:140px"><input type="date" data-act="w" data-f="inicio" value="${esc(a.inicio)}"></td>
+      <td style="min-width:140px"><input type="date" data-act="w" data-f="fim" value="${esc(a.fim)}"></td>
+      <td style="min-width:130px"><input type="number" min="0" step="0.01" data-act="w" data-f="custo" value="${esc(a.custo)}" placeholder="0,00"></td>
+      <td style="width:130px;white-space:nowrap"><button class="x" data-act="ins-w" title="Inserir atividade abaixo" aria-label="Inserir atividade abaixo">➕</button><button class="x" data-act="dup-w" title="Duplicar atividade (para repetir em outro período)" aria-label="Duplicar atividade">⧉</button><button class="x" data-act="del-w" title="Excluir atividade" aria-label="Excluir atividade">✕</button></td></tr>`).join('')
+      || '<tr><td colspan="11" class="t" style="color:var(--muted)">Nenhuma atividade ainda. Use “Adicionar atividade” ou “Sugerir atividades a partir da ação”.</td></tr>';
+    const tabela = `<div class="tw" style="max-height:none"><table><thead><tr>${th('#','Atividade','Objetivo da atividade','Metodologia','Mat. didáticos','Meios de verificação / indicadores','Responsável','Início','Fim','Quanto custa (R$)','')}</tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="9" style="text-align:right">Subtotal da ação ${i+1}</td><td class="money wkSub">${money(r.custo)}</td><td></td></tr></tfoot></table></div>`;
+    return `<section class="card wk" data-key="${esc(r.key)}">
+      <div class="wk-h"><span class="badge p-${norm(r.prioridade)}">Ação ${i+1}</span><span class="obj wkName">${esc(firstLine(r.acoes) || '(descreva a ação)')}</span></div>
+      <p class="muted" style="margin:0 0 4px">Objetivo: ${esc(r.objetivo)}${r.manual?'<span class="tag">ação adicional</span>':''}</p>
+      <div class="w5">
+        <label class="f">O quê (nome da ação)<textarea data-act="p" data-f="acoes" placeholder="Descreva a ação (comece com um verbo)">${esc(r.acoes)}</textarea><span class="hint2">É o mesmo campo da coluna “Ação (o quê)” do Plano Operacional: o que mudar aqui muda lá, e vice-versa.</span></label>
+        <label class="f">Por quê<textarea data-act="p" data-f="por" placeholder="Por que esta ação é necessária?">${esc(r.por)}</textarea></label>
+        <label class="f">Onde<input data-act="p" data-f="onde" value="${esc(r.onde)}" placeholder="Local onde será realizada"></label>
+        <label class="f">Quem (responsável)<input data-act="p" data-f="responsavel" value="${esc(r.responsavel)}"></label>
+        <label class="f">Quando: início<input type="date" data-act="p" data-f="inicio" value="${esc(r.inicio)}"></label>
+        <label class="f">Quando: término<input type="date" data-act="p" data-f="fim" value="${esc(r.fim)}"></label>
+        <label class="f">Como (visão geral)<textarea data-act="p" data-f="como" placeholder="De que forma será feita?">${esc(r.como)}</textarea></label>
+        <label class="f">Quanto (soma das atividades)<div class="totalbar" style="margin-top:4px"><b class="wkSub">${money(r.custo)}</b></div></label>
+      </div>
+      ${tabela}
+      <div class="toolbar"><button class="btn sm" data-act="add-w">➕ Adicionar atividade</button><button class="btn sm sec" data-act="sug-w">Sugerir atividades a partir da ação</button><span class="count">Tudo continua editável: a sugestão é só um ponto de partida.</span></div>
+    </section>`; }).join('');
+  const resumo = `<section class="card"><h2>Resumo de custos</h2><div class="tw" style="max-height:none"><table><thead><tr>${th('#','Ação','Subtotal')}</tr></thead><tbody>${D.plano.map((r,i) => `<tr data-sum="${esc(r.key)}"><td class="n">${i+1}</td><td class="t nm">${esc(firstLine(r.acoes) || firstLine(r.objetivo))}</td><td class="t money wkSub">${money(r.custo)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2" style="text-align:right">Custo total de todas as ações</td><td class="money wkTotal">${money(D.custoTotal)}</td></tr></tfoot></table></div></section>`;
+  const grade = `<section class="card"><h2>Orçamento por período</h2><p class="muted">Referência do custo do projeto ao longo do tempo, conforme as datas das atividades.</p><div id="budgetBox">${budgetHtml(budgetModel(D))}</div></section>`;
+  return head + cards + resumo + grade;
+}
+function updateBudget(){ const b = $('#budgetBox'); if (b) b.innerHTML = budgetHtml(budgetModel(compute())); }
+function updateNames(key, val){
+  const nm = firstLine(val) || '(descreva a ação)';
+  document.querySelectorAll('#view section.wk').forEach(sec => { if (sec.dataset.key === key){ const e = sec.querySelector('.wkName'); if (e) e.textContent = nm; } });
+  document.querySelectorAll('#view tr[data-sum]').forEach(tr => { if (tr.dataset.sum === key){ const e = tr.querySelector('.nm'); if (e) e.textContent = nm; } });
+}
+function updateWorkTotals(){
+  let tot = 0;
+  document.querySelectorAll('#view section.wk').forEach(sec => { const c = custoDe(planObj(sec.dataset.key)); tot += c; sec.querySelectorAll('.wkSub').forEach(e => e.textContent = money(c)); });
+  document.querySelectorAll('#view tr[data-sum]').forEach(tr => { tr.querySelector('.wkSub').textContent = money(custoDe(planObj(tr.dataset.sum))); });
+  document.querySelectorAll('#view .wkTotal').forEach(e => e.textContent = money(tot));
+  updateBudget();
+}
+
+/* --- Indicadores --- */
+function viewIndicadores(D){
+  if (!D.indic.length) return `<section class="card"><h2>Indicadores-chave</h2>${emptyMsg('Os indicadores aparecem junto com o Plano Operacional','',goDados)}</section>`;
+  const body = D.indic.map(i => `<tr data-kpi="${esc(i.kpi)}" data-meta="${i.meta}">
+    <td class="t"><b>${esc(i.kpi)}</b></td>
+    <td style="width:150px"><input type="number" step="any" data-act="i" data-f="baseline" value="${esc(i.baseline)}" placeholder="0"></td>
+    <td class="calc">${Math.round(i.meta*100)/100}%</td>
+    <td style="width:150px"><input type="number" step="any" data-act="i" data-f="atual" value="${esc(i.atual)}" placeholder="0"></td>
+    <td class="calc pct">${Math.round(i.pct*1000)/10}%</td><td class="calc tend" style="width:90px;font-size:18px">${i.tend}</td></tr>`).join('');
+  return `<section class="card"><h2>Indicadores-chave</h2>
+    <p class="muted">Informe a situação inicial e o valor atual de cada indicador, em %. A meta vem do Plano Operacional. Tendência: ✓ a partir de 80%, ⚠ a partir de 50%, ✗ abaixo disso.</p>
+    ${wrap(th('KPI','Situação inicial (%)','Meta','Atual (%)','% atingido','Tendência'), body)}</section>`;
+}
+
+/* --- Cronograma --- */
+function viewCronograma(D){
+  const c = D.cronograma;
+  if (!c.linhas.length) return `<section class="card"><h2>Cronograma</h2>${emptyMsg('Sem iniciativas para mostrar','O cronograma é montado a partir das datas do Plano Operacional.',goDados)}</section>`;
+  const body = c.linhas.map(l => `<tr><td class="t" style="min-width:320px">${esc(l.objetivo)}</td>${c.cols.map(q => {
+    const on = l.qi != null && l.qf != null && q >= l.qi && q <= l.qf;
+    return `<td class="t" style="text-align:center;min-width:76px">${on?'<div class="cell-q">███</div>':''}</td>`; }).join('')}<td class="t">${esc(l.status)}</td></tr>`).join('');
+  return `<section class="card"><h2>Cronograma</h2><p class="muted">Os trimestres marcados seguem as datas de início e fim do Plano Operacional. Se mudar as datas, o cronograma acompanha.</p>
+    ${wrap(th('Iniciativa', ...c.cols.map(quarterLabel), 'Status'), body)}</section>
+    <section class="card"><h2>Cronograma detalhado por atividade</h2><p class="muted">Montado com as datas das ações e das atividades do Plano de trabalho.</p>${gridHtml(gridModel(D))}</section>`;
+}
+
+/* --- Histórico --- */
+function viewHistorico(){
+  if (!state.historico.length) return `<section class="card"><h2>Histórico</h2>${emptyMsg('Nenhum item arquivado','Ações concluídas, abandonadas ou substituídas aparecem aqui quando você escolher “Enviar para o Histórico” no plano.')}</section>`;
+  const body = state.historico.map((h,i) => `<tr data-h="${i}">
+    <td class="t" style="white-space:nowrap">${fmtBR(h.data)}</td><td class="t" style="min-width:220px">${esc(h.objetivo)}</td><td class="t">${esc(h.tipo)}</td>
+    <td class="t" style="min-width:200px">${esc(h.meta)}</td><td class="t" style="min-width:220px;white-space:pre-line">${esc(h.acoes)}</td>
+    <td class="t">${esc(h.responsavel)}</td><td class="t" style="white-space:nowrap">${esc(h.periodo)}</td><td class="t">${esc(h.status)}</td>
+    <td class="t" style="white-space:nowrap">${fmtBR(h.dataStatus)}</td><td class="calc">${Math.round(num(h.pct)*1000)/10}%</td>
+    <td style="min-width:240px;background:#fffde7"><textarea data-act="h" data-f="obs" placeholder="Justifique o motivo">${esc(h.obs)}</textarea></td>
+    <td style="min-width:120px;white-space:nowrap"><button class="btn sm sec" data-act="h-restore">Restaurar</button> <button class="x" data-act="h-del" title="Excluir definitivamente" aria-label="Excluir definitivamente">🗑</button></td></tr>`).join('');
+  return `<section class="card"><h2>Histórico</h2><p class="muted">Registro das ações encerradas. “% final” é o percentual atingido do indicador da ação no momento do arquivamento.</p>
+    ${wrap(th('Data','Objetivo','Tipo de estratégia',hp('Meta','Meta.hist'),'Ações','Responsável','Período','Status','Data do status','% final','Observações',''), body)}</section>`;
+}
+
+/* --- Relatório --- */
+function viewRelatorio(D){
+  const R = reportModel(D), c = state.config;
+  const rows = (arr, f) => arr.map(f).join('');
+  return `<section class="card"><div class="toolbar noprint"><button class="btn" data-act="print">🖨️ Imprimir / salvar em PDF</button><span class="count">Na janela de impressão, escolha “Salvar como PDF”.</span></div>
+  <div class="report">
+    <div class="rlogo"><img src="${LOGO}" alt="PLANEJE — FOFA Cruzada"></div>
+    <div class="rt">📊 RELATÓRIO ESTRATÉGICO · ACOMPANHAMENTO COMUNITÁRIO</div>
+    <div class="ident">
+      <b>Comunidade:</b><input data-act="cfg" data-f="nome" value="${esc(c.nome)}" placeholder="Preencha na aba Identificação">
+      <b>Contato oficial:</b><input data-act="cfg" data-f="contato" value="${esc(c.contato)}" placeholder="Telefone, WhatsApp ou e-mail">
+      <b>Município/UF:</b><input data-act="cfg" data-f="municipio" value="${esc(c.municipio)}" placeholder="Cidade - UF">
+      <b>Responsável pelo preenchimento:</b><input data-act="cfg" data-f="tecnico" value="${esc(c.tecnico)}" placeholder="Nome do responsável">
+      <b>Contato do responsável:</b><input data-act="cfg" data-f="contatoResp" value="${esc(c.contatoResp)}" placeholder="Telefone, WhatsApp ou e-mail">
+      <b>Período de construção do plano:</b><span>${esc(R.periodo || '—')}</span>
+    </div>
+    <div class="meta">Gerado em: ${esc(R.gerado)}</div>
+
+    <div class="rs">🔍 Diagnóstico estratégico</div>
+    <div class="rg"><div style="white-space:pre-line">${esc(R.texto)}\n\n${esc(R.leitura)}</div><div class="note">💡 Resumo do equilíbrio entre Forças, Fraquezas, Oportunidades e Ameaças.</div></div>
+
+    <div class="rs">🏆 Top 5 prioridades para ação</div>
+    <div class="rg">${R.top5.length ? rows(R.top5, t=>`<div><b>${esc(t)}</b></div><div class="note">Ação prioritária baseada em fatores internos e externos.</div>`) : '<div class="full" style="color:#a3321f">Nenhuma estratégia gerada. Verifique a aba Dados.</div>'}</div>
+
+    ${R.gut.length ? `<div class="rs">🔺 Problemas prioritários (Matriz GUT)</div>
+    <div class="rg">${rows(R.gut, t=>`<div><b>${esc(t)}</b></div><div class="note">Gravidade × Urgência × Tendência.</div>`)}</div>` : ''}
+
+    <div class="rs">⚙️ Plano de ação resumido</div>
+    <div class="rg"><div class="h">Ação principal</div><div class="h">Prazo e responsável</div>
+      ${rows(R.plano, p=>`<div style="font-size:13px">${esc(p.acao)}</div><div style="font-size:13px;white-space:pre-line">${esc(p.prazo)}</div>`)}
+      <div class="full note">💡 Acompanhe com o responsável.</div></div>
+
+    <div class="rs">📈 Indicadores de acompanhamento</div>
+    <div class="rg"><div class="h">Indicador</div><div class="h">Meta / situação</div>
+      ${rows(R.kpis, k=>`<div>${esc(k.kpi)}</div><div style="font-size:13px">${esc(k.situacao)}</div>`)}
+      <div class="full note">💡 Preencha “Atual” mensalmente.</div></div>
+
+    <div class="rs">🗓️ Cronograma previsto</div>
+    <div class="rg"><div class="h">Iniciativa</div><div class="h">Período previsto</div>
+      ${rows(R.crono, k=>`<div>${esc(k.ini)}</div><div style="font-size:13px">${esc(k.trim)}</div>`)}
+      <div class="full note">💡 Cronograma flexível: revise prazos conforme avanço.</div></div>
+
+    ${R.orc.some(o => o.sub > 0) ? `<div class="rs">💰 Orçamento previsto</div>
+    <div class="tw"><table class="grid"><thead><tr><th>Ação</th><th style="text-align:right">Custo previsto</th></tr></thead><tbody>${R.orc.map(o => `<tr><td class="t">${esc(o.acao)}</td><td class="t money">${money(o.sub)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Custo total de todas as ações</td><td class="money">${money(R.orcTotal)}</td></tr></tfoot></table></div>
+    <div class="rs">💰 Orçamento por período (grade)</div>
+    ${budgetHtml(R.orcGrid)}` : ''}
+
+    <div class="rs">🗓️ Cronograma detalhado (grade)</div>
+    ${gridHtml(R.grid)}
+
+    <div class="rs">📋 Orientações</div>
+    <div class="rg">${rows(R.orient, o=>`<div class="full">${esc(o)}</div>`)}</div>
+
+    <div class="rs">📝 Assinaturas</div>
+    <div class="sign"><div>Técnico responsável<br>Data: ___/___/____</div><div>Representante da comunidade<br>Data: ___/___/____</div></div>
+    <p class="meta" style="margin-top:26px;font-size:12px">Relatório gerado pelo Sistema SWOT/TOWS Comunitário · Desenvolvido e disponibilizado por João Batista · jbatist7@gmail.com</p>
+  </div></section>`;
+}
+
+/* --- Rascunho e configurações --- */
+function viewRascunho(){
+  return `<section class="card"><h2>Rascunho</h2><p class="muted">Espaço livre para anotações da reunião. Este texto não é apagado quando você limpa os dados e vai junto no arquivo Excel.</p>
+  <textarea class="big" data-act="rasc" placeholder="Anote ideias, decisões, pendências…">${esc(state.rascunho)}</textarea></section>`;
+}
+function viewConfig(){
+  const c = state.config;
+  return `<section class="card"><h2>Configurações</h2>
+  <div class="grid2">
+    <label class="f">Máximo de fatores (aba Dados)<input type="number" min="4" max="100" data-act="cfg" data-f="maxDados" value="${c.maxDados}"></label>
+    <label class="f">Máximo de combinações TOWS<input type="number" min="4" max="200" data-act="cfg" data-f="maxTows" value="${c.maxTows}"></label>
+    <label class="f">Quantidade de metas (Plano Operacional)<input type="number" min="1" max="50" data-act="cfg" data-f="maxMetas" value="${c.maxMetas}"></label>
+    <label class="f">Como escolher as combinações<select data-act="cfg" data-f="selecao">
+      <option value="melhores"${c.selecao==='melhores'?' selected':''}>Maiores pontuações (recomendado)</option>
+      <option value="original"${c.selecao==='original'?' selected':''}>Ordem de cruzamento (versão original)</option></select></label>
+  </div>
+  <p class="muted" style="margin-top:10px">Os valores padrão são 30 fatores, 20 combinações e 10 metas, como no sistema original.</p>
+  <h3>Cópia de segurança e dados</h3>
+  <div class="toolbar">
+    <button class="btn sec" data-act="json-save">Baixar cópia (JSON)</button>
+    <button class="btn sec" data-act="json-load">Restaurar cópia (JSON)</button>
+    <button class="btn warn" data-act="clear">🧹 Limpar todos os dados</button>
+  </div>
+  <p class="muted">O Excel (.xlsx) é o formato principal para guardar e compartilhar o trabalho. O JSON guarda exatamente o estado do sistema.</p></section>`;
+}
+
+const VIEWS = { tutorial:viewTutorial, ident:viewIdent, dados:viewDados, tows:viewTows, ranking:viewRanking, gut:viewGut, metas:viewMetas, plano:viewPlano, trabalho:viewTrabalho,
+  indicadores:viewIndicadores, cronograma:viewCronograma, historico:viewHistorico, relatorio:viewRelatorio, rascunho:viewRascunho, config:viewConfig };
+
+function renderTabs(){
+  $('#tabs').innerHTML = TABS.map(([k,l]) => `<button role="tab" data-act="go" data-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('');
+}
+function render(){
+  const sy = window.scrollY, tw = document.querySelector('.tw');
+  const sl = tw && lastTab === tab ? tw.scrollLeft : 0, st = tw && lastTab === tab ? tw.scrollTop : 0;
+  renderTabs();
+  const D = compute();
+  $('#view').innerHTML = VIEWS[tab](D);
+  const tw2 = document.querySelector('.tw'); if (tw2){ tw2.scrollLeft = sl; tw2.scrollTop = st; }
+  window.scrollTo(0, lastTab === tab ? sy : 0);
+  lastTab = tab; saveSoon();
+}
+function go(t){ tab = t; render(); }
+
+/* ==========================================================================
+   EVENTOS
+   ========================================================================== */
+const view = $('#view');
+function planSet(key, f, v){
+  if (key.startsWith('man:')){ const m = state.manual.find(x => 'man:'+x.id === key); if (m) m[f] = v; }
+  else (state.plano[key] = state.plano[key] || {})[f] = v;
+}
+view.addEventListener('input', e => {
+  const t = e.target, a = t.dataset.act; if (!a) return;
+  if (a === 'd'){ const i = +t.closest('tr').dataset.i; state.dados[i][t.dataset.f] = t.value; if (['pontuacao','peso','tipo'].includes(t.dataset.f)) updateDadosRow(i); saveSoon(); }
+  else if (a === 'p'){ if (t.tagName !== 'SELECT'){ const key = t.closest('[data-key]').dataset.key; planSet(key, t.dataset.f, t.value);
+      if (t.dataset.f === 'acoes') updateNames(key, t.value); if (t.dataset.f === 'inicio' || t.dataset.f === 'fim') updateBudget(); saveSoon(); } }
+  else if (a === 'i'){
+    const tr = t.closest('tr'), k = tr.dataset.kpi; (state.indic[k] = state.indic[k] || {})[t.dataset.f] = t.value;
+    state.indic[k].meta = tr.dataset.meta;
+    const v = state.indic[k], p = calcPct(v.baseline, tr.dataset.meta, v.atual);
+    tr.querySelector('.pct').textContent = Math.round(p*1000)/10+'%'; tr.querySelector('.tend').textContent = tendencia(p); saveSoon();
+  }
+  else if (a === 'w'){ const o = planObj(t.closest('[data-key]').dataset.key), i = +t.closest('tr').dataset.a; if (o.ativ && o.ativ[i]){ o.ativ[i][t.dataset.f] = t.value; if (t.dataset.f === 'custo') updateWorkTotals(); else if (t.dataset.f === 'inicio' || t.dataset.f === 'fim') updateBudget(); saveSoon(); } }
+  else if (a === 'g'){ const i = +t.closest('tr').dataset.g; state.gut[i][t.dataset.f] = t.value; if (t.dataset.f !== 'problema' && t.dataset.f !== 'obs') updateGut(); saveSoon(); }
+  else if (a === 'h'){ state.historico[+t.closest('tr').dataset.h].obs = t.value; saveSoon(); }
+  else if (a === 'cfg' && t.tagName === 'INPUT' && t.type !== 'number'){ state.config[t.dataset.f] = t.value; saveSoon(); }
+  else if (a === 'rasc'){ state.rascunho = t.value; saveSoon(); }
+});
+view.addEventListener('change', e => {
+  const t = e.target, a = t.dataset.act; if (!a) return;
+  if (a === 'd' && t.dataset.f === 'pontuacao'){ const v = t.value === '' ? '' : clamp(num(t.value),0,10); t.value = v; state.dados[+t.closest('tr').dataset.i].pontuacao = v; updateDadosRow(+t.closest('tr').dataset.i); saveSoon(); }
+  else if (a === 'p'){
+    const key = t.closest('[data-key]').dataset.key, f = t.dataset.f; let v = t.value;
+    if (f === 'metaNum') v = v === '' ? '' : clamp(num(v),0,100);
+    planSet(key, f, v);
+    if (f === 'status' || f === 'historico'){ checkMove(); render(); } else saveSoon();
+  }
+  else if (a === 'cfg'){
+    const f = t.dataset.f;
+    if (t.tagName === 'SELECT') state.config[f] = t.value;
+    else if (t.type === 'date'){ const c = state.config; if (c.periodoIni && c.periodoFim && c.periodoFim < c.periodoIni) toast('A data de término é anterior à data de início. Confira as datas.','err'); }
+    else if (t.type === 'number'){ const lim = {maxDados:[4,100],maxTows:[4,200],maxMetas:[1,50]}[f]; state.config[f] = clamp(Math.round(num(t.value)), lim[0], lim[1]); t.value = state.config[f]; }
+    saveSoon();
+  }
+});
+document.addEventListener('click', e => {
+  if ($('#helpPop') && !e.target.closest('.q') && !e.target.closest('#helpPop')) closeHelp();
+  const b = e.target.closest('[data-act]'); if (!b || !(b.tagName === 'BUTTON')) return;
+  const act = b.dataset.act, tr = b.closest('tr');
+  switch (act){
+    case 'help': showHelp(b); break;
+    case 'go': go(b.dataset.tab); break;
+    case 'add-d':
+      if (state.dados.length >= state.config.maxDados){ alert('⚠️ LIMITE: máximo de '+state.config.maxDados+' fatores. Ajuste os fatores existentes ou aumente o limite em Configurações.'); break; }
+      state.dados.push({ id:nextId(), tipo:'', fator:'', descricao:'', pontuacao:'', peso:'1' }); render();
+      { const ins = document.querySelectorAll('#view tr[data-i] input[data-f="fator"]'); if (ins.length) ins[ins.length-1].focus(); } break;
+    case 'del-d': { const i = +tr.dataset.i, d = state.dados[i];
+      if ((d.fator || d.descricao) && !confirm('Remover o fator “'+(d.fator||d.id)+'”?')) break;
+      state.dados.splice(i,1); render(); break; }
+    case 'add-g': state.gut.push({ problema:'', g:'', u:'', t:'', obs:'' }); render();
+      { const ins = document.querySelectorAll('#view tr[data-g] input[data-f="problema"]'); if (ins.length) ins[ins.length-1].focus(); } break;
+    case 'del-g': { const i = +tr.dataset.g, x = state.gut[i];
+      if (x.problema && !confirm('Remover o problema “'+x.problema+'”?')) break; state.gut.splice(i,1); render(); break; }
+    case 'gut-import': { let n = 0; const ja = new Set(state.gut.map(x => norm(x.problema)));
+      state.dados.forEach(d => { const t = tipoCanon(d.tipo); if ((t === 'Fraqueza' || t === 'Ameaça') && d.fator && !ja.has(norm(d.fator))){ state.gut.push({ problema:d.fator, g:'', u:'', t:'', obs:t }); n++; } });
+      toast(n ? '✅ '+n+' problema(s) trazido(s). Agora dê as notas.' : 'Nenhuma fraqueza ou ameaça nova para trazer.'); render(); break; }
+    case 'gut-sort': { const D = compute(); const ord = state.gut.map((x,i)=>({x,s:D.gut[i].score})).sort((a,b)=>b.s-a.s); state.gut = ord.map(o=>o.x); render(); break; }
+    case 'ins-w': { const key = b.closest('[data-key]').dataset.key, r = compute().plano.find(x => x.key === key), o = planObj(key), i = +tr.dataset.a; if (!r) break;
+      const base = (o.ativ || [])[i] || {};
+      (o.ativ = o.ativ || []).splice(i+1, 0, { atividade:'', objetivo:'', metodologia:'', materiais:'', verificacao:'', responsavel:base.responsavel || '', inicio:base.inicio || r.inicio, fim:base.fim || r.fim, custo:'' });
+      render(); { const secs = [...document.querySelectorAll('#view section.wk')].filter(x => x.dataset.key === key); const rr = secs.length ? secs[0].querySelectorAll('tbody tr')[i+1] : null; const ta = rr && rr.querySelector('textarea'); if (ta) ta.focus(); } break; }
+    case 'dup-w': { const key = b.closest('[data-key]').dataset.key, o = planObj(key), i = +tr.dataset.a, a = (o.ativ || [])[i]; if (!a) break;
+      o.ativ.splice(i+1, 0, JSON.parse(JSON.stringify(a))); toast('⧉ Atividade duplicada. Ajuste as datas para o novo período.'); render(); break; }
+    case 'add-a': { const r = compute().plano.find(x => x.key === tr.dataset.key); if (!r) break;
+      state.manual.push({ id:state.seq++, after:r.manual ? r.after : r.key, objetivo:r.objetivo, tipo:r.tipo, score:r.score, meta:r.meta, acoes:'',
+        responsavel:'A definir', inicio:r.inicio, fim:r.fim, recursos:'A definir', kpi:r.kpi, metaNum:r.metaNum, status:'Não Iniciado', riscos:'A identificar', historico:HIST_OPT[0] });
+      toast('➕ Nova ação criada neste objetivo. Descreva-a na coluna “Ação (o quê)”.'); render(); break; }
+    case 'add-w': { const key = b.closest('[data-key]').dataset.key, r = compute().plano.find(x => x.key === key), o = planObj(key); if (!r) break;
+      (o.ativ = o.ativ || []).push({ atividade:'', objetivo:'', metodologia:'', materiais:'', verificacao:'', responsavel:r.responsavel === 'A definir' ? '' : r.responsavel, inicio:r.inicio, fim:r.fim, custo:'' });
+      render(); { const secs = [...document.querySelectorAll('#view section.wk')].filter(x => x.dataset.key === key); const tas = secs.length ? secs[0].querySelectorAll('tbody tr:last-child textarea') : []; if (tas.length) tas[0].focus(); } break; }
+    case 'del-w': { const key = b.closest('[data-key]').dataset.key, o = planObj(key), i = +tr.dataset.a, a = (o.ativ || [])[i];
+      if (a && (a.atividade || a.custo) && !confirm('Remover a atividade “'+(a.atividade||'sem nome')+'”?')) break; (o.ativ || []).splice(i,1); render(); break; }
+    case 'sug-w': { const key = b.closest('[data-key]').dataset.key, r = compute().plano.find(x => x.key === key), o = planObj(key); if (!r) break;
+      if ((o.ativ || []).length && !confirm('Esta ação já tem atividades. Acrescentar as sugestões ao final da tabela?')) break;
+      const linhas = String(r.acoes || '').split('\n').map(x => x.replace(/^\s*\d+[\)\.\-]\s*/, '').trim()).filter(Boolean);
+      if (!linhas.length){ toast('Escreva antes as etapas da ação (uma por linha) no campo “O quê”.','err'); break; }
+      const dts = splitDates(r.inicio, r.fim, linhas.length);
+      o.ativ = (o.ativ || []).concat(linhas.map((l,k) => ({ atividade:l, objetivo:'', metodologia:'', materiais:'', verificacao:'', responsavel:r.responsavel === 'A definir' ? '' : r.responsavel, inicio:dts[k] ? dts[k][0] : r.inicio, fim:dts[k] ? dts[k][1] : r.fim, custo:'' })));
+      toast('✅ Atividades sugeridas a partir das etapas. Complete objetivo, metodologia e custo.'); render(); break; }
+    case 'dup': duplicar(tr.dataset.key); break;
+    case 'del-m': if (confirm('Excluir esta cópia da linha?')){ state.manual = state.manual.filter(x => 'man:'+x.id !== tr.dataset.key); render(); } break;
+    case 'h-restore': restaurar(+tr.dataset.h); render(); break;
+    case 'h-del': if (confirm('Excluir este registro do Histórico definitivamente? A estratégia poderá voltar às Metas.')){ state.historico.splice(+tr.dataset.h,1); render(); } break;
+    case 'example': carregarExemplo(); break;
+    case 'import': $('#fileXlsx').click(); break;
+    case 'export': exportXlsx(); break;
+    case 'export-blank': exportXlsx(true); break;
+    case 'print': if (tab !== 'relatorio'){ tab = 'relatorio'; render(); } setTimeout(() => window.print(), 150); break;
+    case 'clear': limparTudo(); break;
+    case 'json-save': baixarJSON(); break;
+    case 'json-load': $('#fileJson').click(); break;
+  }
+});
+function duplicar(key){
+  const r = compute().plano.find(x => x.key === key); if (!r) return;
+  state.manual.push({ id:state.seq++, after: r.manual ? r.after : r.key, objetivo:r.objetivo, tipo:r.tipo, score:r.score, meta:r.meta, acoes:r.acoes,
+    responsavel:r.responsavel, inicio:r.inicio, fim:r.fim, recursos:r.recursos, kpi:r.kpi, metaNum:r.metaNum, status:r.status,
+    riscos:r.riscos, historico:HIST_OPT[0], por:r.por, onde:r.onde, como:r.como, ativ:JSON.parse(JSON.stringify(r.ativ || [])) });
+  toast('✅ Linha duplicada! Edite conforme necessário.'); render();
+}
+function limparTudo(){
+  if (!confirm('⚠️ CONFIRMAÇÃO\n\nTem certeza que quer apagar todos os dados do sistema?\n\nEssa ação é irreversível. Recomenda-se salvar uma cópia em Excel antes de continuar.\n\nOK para continuar ou Cancelar para desistir.')) return;
+  const keep = { rascunho:state.rascunho, config:Object.assign({}, state.config, { nome:'', contato:'', municipio:'', tecnico:'', contatoResp:'', periodoIni:'', periodoFim:'' }) };
+  state = Object.assign(defaultState(), keep); tab = 'tutorial';
+  toast('🧹 Todos os dados foram apagados (o Rascunho foi mantido).'); render();
+}
+function carregarExemplo(){
+  if (state.dados.length && !confirm('Isso substitui os fatores atuais pelo exemplo. Continuar?')) return;
+  const ex = [
+    ['Força','Organização coletiva ativa','Grupo reúne-se todo mês e decide em assembleia',8,3],
+    ['Força','Saberes agroecológicos tradicionais','Conhecimento das famílias sobre manejo e sementes crioulas',9,3],
+    ['Força','Feira semanal consolidada','Ponto fixo de venda direta há mais de 3 anos',7,2],
+    ['Fraqueza','Baixo acesso a crédito','Poucas famílias conseguem financiamento',8,3],
+    ['Fraqueza','Gestão financeira informal','Sem controle de custos e de caixa por produto',7,2],
+    ['Fraqueza','Pouca divulgação digital','Produtos pouco conhecidos fora da feira',6,2],
+    ['Oportunidade','Compras públicas (PAA/PNAE)','Chamadas públicas para alimentação escolar',9,3],
+    ['Oportunidade','Interesse por alimentos orgânicos','Consumidores buscando produtos locais e saudáveis',7,2],
+    ['Oportunidade','Parcerias com universidades e ATER','Apoio técnico e projetos de extensão',6,2],
+    ['Ameaça','Secas prolongadas','Perda de produção e aumento de custos com água',9,3],
+    ['Ameaça','Concorrência de grandes redes','Preços menores e maior alcance',6,2],
+    ['Ameaça','Dificuldade de escoamento','Estradas ruins e transporte caro',7,2]];
+  state.dados = ex.map((r,i) => ({ id:'D'+pad(i+1,3), tipo:r[0], fator:r[1], descricao:r[2], pontuacao:r[3], peso:String(r[4]) }));
+  state.plano = {}; state.manual = []; state.historico = []; state.indic = {}; state.gut = []; tab = 'dados';
+  toast('✅ Exemplo carregado. Explore as abas.'); render();
+}
+
+/* --- cópia JSON --- */
+function download(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+const fileStamp = () => {
+  const n = (state.config.nome || 'analise').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'_').replace(/^_|_$/g,'').slice(0,40);
+  return `SWOT_TOWS_${n}_${todayISO()}`;
+};
+function baixarJSON(){ download(new Blob([JSON.stringify(state,null,1)],{type:'application/json'}), fileStamp()+'.json'); }
+$('#fileJson').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const o = JSON.parse(await f.text()); if (!Array.isArray(o.dados)) throw 0;
+    if (!confirm('Substituir os dados atuais pela cópia “'+f.name+'”?')) return;
+    state = mergeState(o); tab = 'dados'; toast('✅ Cópia restaurada.'); render();
+  } catch(err){ toast('Arquivo inválido: use um JSON baixado por este sistema.','err'); }
+});
+
+/* ==========================================================================
+   EXCEL — SALVAR
+   ========================================================================== */
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const STATUS_ARGB = { 'Concluído':'FFE8F5E9','Abandonado':'FFF5F5F5','Pausado':'FFFFF8E1','Substituído':'FFE3F2FD' };
+async function exportXlsx(blank){
+  if (!window.ExcelJS){ toast('A biblioteca de Excel não carregou. Verifique a internet e recarregue a página.','err'); return; }
+  const bak = state; if (blank) state = defaultState();
+  try {
+    const D = compute(), R = reportModel(D), C = state.config;
+    const wb = new ExcelJS.Workbook(); wb.creator = 'Sistema SWOT/TOWS Comunitário'; wb.created = new Date();
+    const mk = (name, headers, widths) => {
+      const ws = wb.addWorksheet(name); ws.addRow(headers);
+      widths.forEach((w,i) => ws.getColumn(i+1).width = w);
+      const r = ws.getRow(1); r.font = { bold:true };
+      r.eachCell(c => { c.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FFE8F0FE' } }; c.alignment = { vertical:'middle', wrapText:true }; });
+      ws.views = [{ state:'frozen', ySplit:1 }]; return ws;
+    };
+    const wrapCols = (ws, cols) => ws.eachRow((row, n) => { if (n > 1) cols.forEach(c => row.getCell(c).alignment = { wrapText:true, vertical:'top' }); });
+    const listDV = (ws, col, from, to, items) => { for (let r=from; r<=to; r++) ws.getCell(col+r).dataValidation = { type:'list', allowBlank:true, formulae:['"'+items.join(',')+'"'] }; };
+
+    // Tutorial (primeira aba)
+    { const wt = wb.addWorksheet('Tutorial'); wt.getColumn(1).width = 120; wt.views = [{ showGridLines:false }];
+      try { const id = wb.addImage({ base64:LOGO, extension:'png' }); wt.addImage(id, { tl:{ col:0, row:0 }, ext:{ width:329, height:100 } }); } catch(e){}
+      for (let i=0; i<6; i++) wt.addRow([]);
+      const T = [
+        ['TUTORIAL — Sistema SWOT/TOWS Comunitário (PLANEJE · FOFA Cruzada)','h'],
+        ['Esta planilha foi salva pelo sistema. Há duas formas de continuar o trabalho:'],
+        ['1) COM INTERNET: abra o sistema, clique em “Importar Excel” e escolha este arquivo.'],
+        ['2) SEM INTERNET: preencha aqui no Excel somente a aba “Dados”. Quando tiver internet, abra o sistema e clique em “Importar Excel”. Todas as demais abas serão calculadas e atualizadas pelo sistema na importação.'],
+        [''],
+        ['ALTERE SOMENTE A ABA “DADOS”','h'],
+        ['• Tipo (lista suspensa: Força, Fraqueza, Oportunidade ou Ameaça), Fator, Descrição, Pontuação (0 a 10) e Peso (1 a 3).'],
+        ['• Impacto e Criticidade se calculam sozinhos no Excel.'],
+        ['• Não renomeie as abas nem os títulos das colunas.'],
+        [''],
+        ['AS DEMAIS ABAS SÃO GERADAS PELO SISTEMA','h'],
+        ['Identificacao, GUT, Matriz_TOWS, Ranking_Estrategico, Metas, Indicadores_Chave, Plano_Operacional, Plano_Trabalho, Cronograma, Cronograma_Detalhado, Orcamento_Periodo, Historico e Relatorio_Executivo não precisam ser alteradas no Excel. Depois de importar o arquivo, complete a identificação da comunidade, a Matriz GUT, o Plano Operacional, o Plano de trabalho (atividades, materiais, meios de verificação e custos) e os Indicadores diretamente no sistema.'],
+        ['As abas estão abertas, sem senha, para que você possa consultá-las, mas faça as alterações somente na aba “Dados”.'],
+        [''],
+        ['IMPORTANTE','h'],
+        ['• Os dados do sistema ficam apenas no navegador, não em nuvem. Guarde este arquivo como cópia de segurança.'],
+        [''],
+        ['Desenvolvido e disponibilizado por João Batista - jbatist7@gmail.com','b']
+      ];
+      T.forEach(t => { const r = wt.addRow([t[0]]); r.alignment = { wrapText:true, vertical:'top' };
+        if (t[1] === 'h'){ r.font = { bold:true, size:13, color:{ argb:'FF0A444B' } }; r.getCell(1).fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FFDCECEE' } }; }
+        if (t[1] === 'b') r.font = { italic:true, color:{ argb:'FF5B6B73' } }; });
+    }
+    // Identificação
+    { const wi = mk('Identificacao',['Campo','Informação'],[42,60]);
+      [['Nome da comunidade',C.nome],['Contato oficial da comunidade',C.contato],['Município/UF',C.municipio],['Responsável pelo preenchimento',C.tecnico],
+       ['Contato do responsável',C.contatoResp],['Início da construção do plano',dateToCell(C.periodoIni)],['Término da construção do plano',dateToCell(C.periodoFim)]].forEach(x => wi.addRow(x));
+      wi.getCell('B7').numFmt = 'dd/mm/yyyy'; wi.getCell('B8').numFmt = 'dd/mm/yyyy'; wi.getColumn(2).alignment = { horizontal:'left' }; }
+
+    // Dados (com fórmulas, para quem continuar editando no Excel)
+    let ws = mk('Dados',['ID','Tipo','Fator','Descrição','Pontuação (0-10)','Peso (1-3)','Impacto','Criticidade'],[8,15,30,50,16,12,10,14]);
+    const total = Math.max(C.maxDados, state.dados.length);
+    for (let i=0; i<total; i++){
+      const r = i+2, d = state.dados[i], c = D.dados[i], filled = d && d.pontuacao !== '' && d.pontuacao != null;
+      ws.addRow([d?d.id:'', d?tipoCanon(d.tipo)||d.tipo:'', d?d.fator:'', d?d.descricao:'', filled?num(d.pontuacao):null, d&&d.peso!==''?num(d.peso):null]);
+      ws.getCell('G'+r).value = { formula:`IF(E${r}="","",E${r}*IF(N(F${r})=0,1,F${r}))`, result: filled ? c.impacto : '' };
+      ws.getCell('H'+r).value = { formula:`IF(G${r}="","",IF(G${r}>=20,"Muito Alta",IF(G${r}>=12,"Alta",IF(G${r}>=6,"Média",IF(G${r}>0,"Baixa","Nula")))))`, result: filled ? c.crit : '' };
+    }
+    listDV(ws,'B',2,total+1,TIPOS);
+
+    ws = mk('Matriz_TOWS',['Combinação','Estratégia','Descrição','Pontuação'],[13,30,70,12]);
+    D.tows.forEach(r => ws.addRow(r.slice(0,4)));
+
+    ws = mk('Ranking_Estrategico',['Posição','Combinação','Estratégia','Descrição','Pontuação'],[10,13,30,70,12]);
+    D.ranking.forEach(r => ws.addRow([r.pos,r.cod,r.estrategia,r.desc,r.score]));
+
+    ws = mk('GUT',['Problema','Gravidade (1-5)','Urgência (1-5)','Tendência (1-5)','Pontuação (G×U×T)','Classificação','Posição','Observações'],[55,15,15,15,18,15,10,40]);
+    state.gut.forEach((x,i) => { const r = i+2, d = D.gut[i], ok = num(x.g)&&num(x.u)&&num(x.t);
+      ws.addRow([x.problema, x.g===''?null:num(x.g), x.u===''?null:num(x.u), x.t===''?null:num(x.t), null, null, d.pos||'', x.obs]);
+      ws.getCell('E'+r).value = { formula:`IF(COUNT(B${r}:D${r})=3,B${r}*C${r}*D${r},0)`, result:d.score };
+      ws.getCell('F'+r).value = { formula:`IF(E${r}>=64,"Crítica",IF(E${r}>=27,"Alta",IF(E${r}>=8,"Média",IF(E${r}>0,"Baixa","—"))))`, result:d.cls }; });
+    wrapCols(ws,[1,8]);
+
+    ws = mk('Metas',['Objetivo','Tipo Estratégia','Meta SMART','Pontuação','Cruzamento'],[60,30,55,12,50]);
+    D.metas.forEach(m => ws.addRow([m.objetivo,m.estrategia,m.meta,m.score,m.cruz]));
+    wrapCols(ws,[1,3]);
+
+    ws = mk('Indicadores_Chave',['KPI','Situação Inicial','Meta','Atual','% Atingido','Tendência'],[34,16,12,12,14,12]);
+    D.indic.forEach(i => ws.addRow([i.kpi, i.baseline===''?null:num(i.baseline)/100, i.meta/100, i.atual===''?null:num(i.atual)/100, i.pct, i.tend]));
+    ['B','C','D','E'].forEach(c => ws.getColumn(c).numFmt = '0.0%');
+
+    ws = mk('Plano_Operacional',['Objetivo','Tipo Estratégia','Meta SMART','Ações (5W2H)','Responsável','Início','Fim','Recursos','KPI','Meta Numérica','Status','Riscos','Prioridade','📤 Histórico','Cruzamento'],[52,28,40,42,20,13,13,26,28,14,15,30,12,24,44]);
+    D.plano.forEach(r => {
+      const row = ws.addRow([r.objetivo,r.tipo,r.meta,r.acoes,r.responsavel,dateToCell(r.inicio),dateToCell(r.fim),r.recursos,r.kpi,num(r.metaNum)/100,r.status,r.riscos,r.prioridade,r.historico,r.cruz]);
+      const argb = STATUS_ARGB[r.status];
+      if (argb) for (let c=1; c<=13; c++) row.getCell(c).fill = { type:'pattern', pattern:'solid', fgColor:{ argb } };
+    });
+    ws.getColumn('F').numFmt = 'dd/mm/yyyy'; ws.getColumn('G').numFmt = 'dd/mm/yyyy'; ws.getColumn('J').numFmt = '0.00%';
+    wrapCols(ws,[1,3,4,8,12]);
+    const lastP = Math.max(200, D.plano.length+60);
+    listDV(ws,'K',2,lastP,STATUS); listDV(ws,'N',2,lastP,HIST_OPT);
+
+    ws = mk('Plano_Trabalho',['Cruzamento (chave)','Nº da ação no objetivo','O quê (nome da ação)','Por quê','Onde','Quem (responsável)','Como','Atividade','Objetivo da atividade','Metodologia','Mat. didáticos','Meios de verificação / indicadores','Responsável pela atividade','Início','Fim','Quanto custa (R$)'],[34,12,36,32,22,20,32,34,34,34,28,34,22,13,13,18]);
+    { const cnt = {}, subs = [], fillCell = c => { c.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FFF1F3F4' } }; };
+      D.plano.forEach((r,i) => {
+        cnt[r.cruz] = (cnt[r.cruz] || 0) + 1;
+        const base = [r.cruz, cnt[r.cruz], r.acoes, r.por || '', r.onde || '', r.responsavel, r.como || ''];
+        const list = r.ativ && r.ativ.length ? r.ativ : [null], first = ws.rowCount + 1;
+        list.forEach(a => ws.addRow(base.concat(a ? [a.atividade, a.objetivo, a.metodologia, a.materiais || '', a.verificacao || '', a.responsavel, dateToCell(a.inicio), dateToCell(a.fim), (a.custo === '' || a.custo == null) ? null : num(a.custo)] : ['','','','','','',null,null,null])));
+        const last = ws.rowCount, sr = ws.addRow(['','','','','','','','SUBTOTAL — Ação '+(i+1)]);
+        sr.getCell(16).value = { formula:'SUM(P'+first+':P'+last+')', result:r.custo };
+        for (let c=1; c<=16; c++) fillCell(sr.getCell(c)); sr.font = { bold:true }; subs.push(sr.number);
+      });
+      const tr = ws.addRow(['','','','','','','','CUSTO TOTAL DE TODAS AS AÇÕES']);
+      tr.getCell(16).value = { formula:subs.length ? 'SUM('+subs.map(n => 'P'+n).join(',')+')' : '0', result:D.custoTotal };
+      for (let c=1; c<=16; c++) tr.getCell(c).fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FFDCECEE' } }; tr.font = { bold:true };
+    }
+    ws.getColumn('N').numFmt = 'dd/mm/yyyy'; ws.getColumn('O').numFmt = 'dd/mm/yyyy'; ws.getColumn('P').numFmt = '"R$" #,##0.00';
+    wrapCols(ws,[3,4,5,7,8,9,10,11,12]);
+
+    const cr = D.cronograma;
+    ws = mk('Cronograma',['Iniciativa',...cr.cols.map(quarterLabel),'Status'],[70,...cr.cols.map(()=>10),14]);
+    cr.linhas.forEach(l => {
+      const row = ws.addRow([l.objetivo, ...cr.cols.map(q => (l.qi!=null && q>=l.qi && q<=l.qf) ? '███' : ''), l.status]);
+      cr.cols.forEach((q,k) => { if (l.qi!=null && q>=l.qi && q<=l.qf){ const c = row.getCell(k+2); c.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FF0E5A63' } }; c.font = { color:{ argb:'FF0E5A63' } }; c.alignment = { horizontal:'center' }; } });
+    });
+
+    { const G = gridModel(D);
+      ws = mk('Cronograma_Detalhado',['Ação / atividade','Responsável','Início','Fim'].concat(G.cols),[50,22,12,12].concat(G.cols.map(() => 7)));
+      G.rows.forEach(r => { const row = ws.addRow([(r.nivel ? '    ' : '')+r.nome, r.resp, dateToCell(r.ini), dateToCell(r.fim)].concat(G.cols.map(() => '')));
+        if (!r.nivel) row.font = { bold:true };
+        r.on.forEach((on,k) => { if (on){ const c = row.getCell(5+k); c.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FF0E5A63' } }; } }); });
+      ws.getColumn(3).numFmt = 'dd/mm/yyyy'; ws.getColumn(4).numFmt = 'dd/mm/yyyy'; }
+
+    { const B = budgetModel(D), nC = B.cols.length + (B.sem ? 1 : 0), colL = k => { let n = k+1, t = ''; while (n > 0){ const m = (n-1) % 26; t = String.fromCharCode(65+m)+t; n = Math.floor((n-1)/26); } return t; };
+      ws = mk('Orcamento_Periodo',['Ação / atividade','Total (R$)'].concat(B.cols, B.sem ? ['Sem data'] : []),[52,16].concat(B.cols.map(() => 13), B.sem ? [13] : []));
+      const r2 = v => v ? Math.round(v*100)/100 : null, actRows = [];
+      B.rows.forEach(r => { const row = ws.addRow([(r.nivel ? '    ' : '')+r.nome, null].concat(r.vals.map(r2), B.sem ? [r2(r.sem)] : []));
+        row.getCell(2).value = { formula:'SUM(C'+row.number+':'+colL(1+nC)+row.number+')', result:r.total };
+        if (!r.nivel){ row.font = { bold:true }; actRows.push(row.number); } });
+      if (B.rows.length){
+        const tot = ws.addRow(['TOTAL DO PERÍODO']);
+        for (let c=2; c<=2+nC; c++){ const L = colL(c-1); tot.getCell(c).value = { formula:'SUM('+actRows.map(n => L+n).join(',')+')', result:c === 2 ? B.tot.total : (c-3 < B.cols.length ? B.tot.vals[c-3] : B.tot.sem) }; }
+        const ac = ws.addRow(['ACUMULADO']); let run = 0;
+        B.tot.vals.forEach((v,j) => { run += v; ac.getCell(3+j).value = { formula:'SUM($C'+tot.number+':'+colL(2+j)+tot.number+')', result:run }; });
+        tot.font = { bold:true }; ac.font = { bold:true };
+      }
+      for (let c=2; c<=2+nC; c++) ws.getColumn(c).numFmt = '#,##0.00'; }
+
+    ws = mk('Historico',['Data','Objetivo','Tipo Estratégia','Meta','Ações','Responsável','Período','Status','Data Status','% Final','Observações','Cruzamento'],[13,48,28,38,40,20,24,14,13,10,40,44]);
+    state.historico.forEach(h => ws.addRow([dateToCell(h.data),h.objetivo,h.tipo,h.meta,h.acoes,h.responsavel,h.periodo,h.status,dateToCell(h.dataStatus),num(h.pct),h.obs,h.key.startsWith('obj:') ? h.key.slice(4) : '']));
+    ws.getColumn('A').numFmt = 'dd/mm/yyyy'; ws.getColumn('I').numFmt = 'dd/mm/yyyy'; ws.getColumn('J').numFmt = '0.0%';
+    wrapCols(ws,[2,4,5,11]);
+
+    // Relatório executivo (texto)
+    ws = wb.addWorksheet('Relatorio_Executivo'); ws.getColumn(1).width = 70; ws.getColumn(2).width = 45; ws.views = [{ showGridLines:false }];
+    const sec = t => { const r = ws.addRow([t]); ws.mergeCells(r.number,1,r.number,2); r.font = { bold:true, size:13 }; r.getCell(1).fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FFE8F0FE' } }; };
+    const line = (a,b) => { const r = ws.addRow([a,b||'']); r.alignment = { wrapText:true, vertical:'top' }; return r; };
+    let r0 = ws.addRow(['📊 RELATÓRIO ESTRATÉGICO - ACOMPANHAMENTO COMUNITÁRIO']); ws.mergeCells(1,1,1,2);
+    r0.font = { bold:true, size:16, color:{ argb:'FFFFFFFF' } }; r0.height = 34; r0.alignment = { horizontal:'center', vertical:'middle' };
+    r0.getCell(1).fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FF0E5A63' } };
+    line('Comunidade: '+R.nome); line('Contato oficial: '+R.contato); line('Município/UF: '+R.municipio); line('Responsável pelo preenchimento: '+R.tecnico);
+    line('Contato do responsável: '+R.contatoResp); line('Período de construção do plano: '+(R.periodo||'—'));
+    line('Gerado em: '+R.gerado); ws.addRow([]);
+    sec('🔍 DIAGNÓSTICO ESTRATÉGICO'); line(R.texto+'\n\n'+R.leitura,'💡 Resumo do equilíbrio entre Forças, Fraquezas, Oportunidades e Ameaças.'); ws.addRow([]);
+    sec('🏆 TOP 5 PRIORIDADES PARA AÇÃO'); R.top5.forEach(t => line(t,'Ação prioritária baseada em fatores internos e externos.')); ws.addRow([]);
+    if (R.gut.length){ sec('🔺 PROBLEMAS PRIORITÁRIOS (MATRIZ GUT)'); R.gut.forEach(t => line(t,'Gravidade × Urgência × Tendência.')); ws.addRow([]); }
+    sec('⚙️ PLANO DE AÇÃO RESUMIDO'); line('Ação principal','Prazo e responsável').font = { bold:true }; R.plano.forEach(p => line(p.acao,p.prazo)); ws.addRow([]);
+    if (R.orc.some(o => o.sub > 0)){ sec('💰 ORÇAMENTO PREVISTO'); line('Ação','Custo previsto').font = { bold:true };
+      R.orc.forEach(o => { const rr = line(o.acao, o.sub); rr.getCell(2).numFmt = '"R$" #,##0.00'; rr.getCell(2).alignment = { horizontal:'left' }; });
+      const tt = line('Custo total de todas as ações', R.orcTotal); tt.font = { bold:true }; tt.getCell(2).numFmt = '"R$" #,##0.00'; tt.getCell(2).alignment = { horizontal:'left' }; ws.addRow([]); }
+    sec('📈 INDICADORES DE ACOMPANHAMENTO'); line('Indicador','Meta / Situação').font = { bold:true }; R.kpis.forEach(k => line(k.kpi,k.situacao)); ws.addRow([]);
+    sec('🗓️ CRONOGRAMA PREVISTO'); line('Iniciativa','Período previsto').font = { bold:true }; R.crono.forEach(k => line(k.ini,k.trim)); ws.addRow([]);
+    sec('📋 ORIENTAÇÕES'); R.orient.forEach(o => line(o)); ws.addRow([]);
+    sec('📝 ASSINATURAS'); line('__________________________________','__________________________________');
+    line('Técnico Responsável','Representante da Comunidade'); line('Data: ___/___/____','Data: ___/___/____'); ws.addRow([]); line('Sistema SWOT/TOWS Comunitário · Desenvolvido e disponibilizado por João Batista · jbatist7@gmail.com');
+
+    if (state.rascunho){ const rs = wb.addWorksheet('Rascunho'); rs.getColumn(1).width = 110; state.rascunho.split('\n').forEach(t => rs.addRow([t])); }
+
+    // Configurações (usadas ao importar este arquivo de volta)
+    const cf = wb.addWorksheet('Config'); cf.getColumn(1).width = 18; cf.getColumn(2).width = 50;
+    [['maxDados',C.maxDados],['maxTows',C.maxTows],['maxMetas',C.maxMetas],['selecao',C.selecao],['autor','João Batista - jbatist7@gmail.com']].forEach(x => cf.addRow(x));
+    cf.state = 'hidden';
+
+    const buf = await wb.xlsx.writeBuffer();
+    download(new Blob([buf], { type:XLSX_MIME }), blank ? 'SWOT_TOWS_modelo_em_branco.xlsx' : fileStamp()+'.xlsx');
+    toast(blank ? '💾 Modelo em branco baixado. Preencha e importe aqui depois.' : '💾 Arquivo Excel gerado. Guarde-o: você pode importá-lo depois.');
+  } catch(err){ console.error(err); toast('Não foi possível gerar o Excel: '+err.message,'err'); }
+  finally { state = bak; }
+}
+
+/* ==========================================================================
+   EXCEL — IMPORTAR
+   ========================================================================== */
+function cv(v){
+  if (v == null) return ''; if (v instanceof Date) return v;
+  if (typeof v === 'object'){
+    if ('result' in v) return cv(v.result);
+    if (v.richText) return v.richText.map(t => t.text).join('');
+    if ('text' in v) return cv(v.text);
+    return '';
+  }
+  return v;
+}
+const txt = v => { v = cv(v); return v instanceof Date ? '' : String(v).trim(); };
+function pctVal(cell){ // devolve número em % (0–100) ou ''
+  const raw = cv(cell.value); if (raw === '' || raw instanceof Date) return '';
+  let n, isPct = String(cell.numFmt || '').includes('%');
+  if (typeof raw === 'string'){ if (raw.includes('%')) isPct = false, n = parseFloat(raw.replace('%','').replace(',','.')); else n = parseFloat(raw.replace(',','.')); if (raw.includes('%')) return isFinite(n) ? Math.round(n*100)/100 : ''; }
+  else n = raw;
+  if (!isFinite(n)) return '';
+  if (isPct || Math.abs(n) <= 1) n = n*100;
+  return Math.round(n*100)/100;
+}
+function sheetOf(wb, name){ return wb.worksheets.find(w => norm(w.name) === norm(name)); }
+
+$('#fileXlsx').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (!window.ExcelJS){ toast('A biblioteca de Excel não carregou. Verifique a internet e recarregue a página.','err'); return; }
+  if (state.dados.length || state.historico.length){
+    if (!confirm('Importar “'+f.name+'” substitui os dados que estão no sistema agora. Continuar?')) return;
+  }
+  try { await importarXlsx(f); } catch(err){ console.error(err); toast('Não foi possível ler o arquivo: '+err.message,'err'); }
+});
+
+async function importarXlsx(file){
+  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
+  const wsD = sheetOf(wb,'Dados');
+  if (!wsD){ toast('Este arquivo não tem a aba “Dados”. Use um arquivo salvo por este sistema (ou pela planilha original).','err'); return; }
+  const ns = defaultState(), aviso = [];
+
+  const cfg = sheetOf(wb,'Config');
+  if (cfg) cfg.eachRow(row => {
+    const k = txt(row.getCell(1).value), v = cv(row.getCell(2).value);
+    if (['nome','contato','municipio','tecnico'].includes(k)) ns.config[k] = String(v);
+    if (['maxDados','maxTows','maxMetas'].includes(k) && num(v) > 0) ns.config[k] = Math.round(num(v));
+    if (k === 'selecao' && ['melhores','original'].includes(String(v))) ns.config.selecao = String(v);
+  });
+  const wsId = sheetOf(wb,'Identificacao');
+  if (wsId) wsId.eachRow((row,n) => { if (n < 2) return; const k = norm(txt(row.getCell(1).value)), v = cv(row.getCell(2).value);
+    if (k.startsWith('nome')) ns.config.nome = txt(v);
+    else if (k.startsWith('contato do')) ns.config.contatoResp = txt(v);
+    else if (k.startsWith('contato')) ns.config.contato = txt(v);
+    else if (k.startsWith('municipio')) ns.config.municipio = txt(v);
+    else if (k.startsWith('responsavel')) ns.config.tecnico = txt(v);
+    else if (k.startsWith('inicio')) ns.config.periodoIni = parseDateAny(v);
+    else if (k.startsWith('fim') || k.startsWith('termino')) ns.config.periodoFim = parseDateAny(v); });
+  const rs = sheetOf(wb,'Rascunho'); if (rs){ const l = []; rs.eachRow({includeEmpty:true},(row)=> l.push(txt(row.getCell(1).value))); ns.rascunho = l.join('\n').replace(/\s+$/,''); }
+
+  // Dados
+  for (let r = 2; r <= wsD.rowCount; r++){
+    const row = wsD.getRow(r), tipoRaw = txt(row.getCell(2).value), fator = txt(row.getCell(3).value);
+    if (!tipoRaw && !fator) continue;
+    if (ns.dados.length >= Math.max(ns.config.maxDados, 100)) { aviso.push('limite de fatores'); break; }
+    const p = cv(row.getCell(5).value), w = cv(row.getCell(6).value);
+    ns.dados.push({ id:txt(row.getCell(1).value) || 'D'+pad(ns.dados.length+1,3), tipo:tipoCanon(tipoRaw) || tipoRaw, fator,
+      descricao:txt(row.getCell(4).value), pontuacao:p === '' ? '' : clamp(num(p),0,10), peso:String(clamp(Math.round(num(w))||1,1,3)) });
+  }
+  if (ns.dados.length > ns.config.maxDados) ns.config.maxDados = ns.dados.length;
+  const antigo = state; state = ns;   // a partir daqui o compute() enxerga os dados importados
+
+  try {
+    const D0 = compute();
+    // Plano Operacional
+    const wsP = sheetOf(wb,'Plano_Operacional');
+    if (wsP){
+      const vistos = new Set();
+      for (let r = 2; r <= wsP.rowCount; r++){
+        const row = wsP.getRow(r), obj = txt(row.getCell(1).value); if (!obj) continue;
+        const cruzC = txt(row.getCell(15).value), key = 'obj:'+(cruzC || obj), der = D0.plano.find(x => x.key === key);
+        const campos = {
+          objTxt:cruzC ? obj : '', meta:txt(row.getCell(3).value), acoes:txt(row.getCell(4).value), responsavel:txt(row.getCell(5).value),
+          inicio:parseDateAny(cv(row.getCell(6).value)), fim:parseDateAny(cv(row.getCell(7).value)), recursos:txt(row.getCell(8).value),
+          kpi:txt(row.getCell(9).value), metaNum:pctVal(row.getCell(10)), status:txt(row.getCell(11).value), riscos:txt(row.getCell(12).value),
+          historico:txt(row.getCell(14).value) };
+        if (!STATUS.includes(campos.status)) campos.status = '';
+        if (!HIST_OPT.includes(campos.historico)) campos.historico = '';
+        if (vistos.has(key)){
+          ns.manual.push(Object.assign({ id:ns.seq++, after:key, objetivo:obj, tipo:txt(row.getCell(2).value), score: der ? der.score : 0 },
+            { meta:campos.meta, acoes:campos.acoes, responsavel:campos.responsavel||'A definir', inicio:campos.inicio, fim:campos.fim, recursos:campos.recursos,
+              kpi:campos.kpi, metaNum:campos.metaNum === '' ? 0 : campos.metaNum, status:campos.status||'Não Iniciado', riscos:campos.riscos, historico:campos.historico||HIST_OPT[0] }));
+        } else {
+          vistos.add(key);
+          const def = D0.defs[key] || {}, o = {};
+          Object.keys(campos).forEach(k => { const v = campos[k]; if (v === '' || v == null) return;
+            if (k !== 'inicio' && k !== 'fim' && String(def[k]) === String(v)) return; o[k] = v; });
+          ns.plano[key] = o;
+        }
+      }
+    }
+    // Indicadores
+    const wsI = sheetOf(wb,'Indicadores_Chave');
+    if (wsI) for (let r = 2; r <= wsI.rowCount; r++){
+      const row = wsI.getRow(r), k = txt(row.getCell(1).value); if (!k) continue;
+      ns.indic[k] = { baseline:pctVal(row.getCell(2)), atual:pctVal(row.getCell(4)), meta:pctVal(row.getCell(3)) };
+    }
+    // Plano de trabalho (5W2H extra e atividades)
+    const wsW = sheetOf(wb,'Plano_Trabalho');
+    if (wsW){
+      const D1 = compute(), visto = new Set();
+      for (let r = 2; r <= wsW.rowCount; r++){
+        const row = wsW.getRow(r), cruz = txt(row.getCell(1).value); if (!cruz) continue;
+        const n = Math.max(1, Math.round(num(cv(row.getCell(2).value))) || 1), pr = D1.plano.filter(x => x.cruz === cruz)[n-1]; if (!pr) continue;
+        if (!visto.has(pr.key)){ visto.add(pr.key); planSet(pr.key,'por',txt(row.getCell(4).value)); planSet(pr.key,'onde',txt(row.getCell(5).value)); planSet(pr.key,'como',txt(row.getCell(7).value)); planSet(pr.key,'ativ',[]); }
+        const at = { atividade:txt(row.getCell(8).value), objetivo:txt(row.getCell(9).value), metodologia:txt(row.getCell(10).value),
+          materiais:txt(row.getCell(11).value), verificacao:txt(row.getCell(12).value), responsavel:txt(row.getCell(13).value),
+          inicio:parseDateAny(cv(row.getCell(14).value)), fim:parseDateAny(cv(row.getCell(15).value)), custo:'' };
+        const cc = cv(row.getCell(16).value); if (cc !== '' && !(cc instanceof Date)) at.custo = num(cc);
+        if (at.atividade || at.objetivo || at.metodologia || at.materiais || at.verificacao || at.custo !== '') planObj(pr.key).ativ.push(at);
+      }
+    }
+    // GUT
+    const wsG = sheetOf(wb,'GUT');
+    if (wsG) for (let r = 2; r <= wsG.rowCount; r++){
+      const row = wsG.getRow(r), pr = txt(row.getCell(1).value); if (!pr) continue;
+      const n5 = c => { const v = cv(row.getCell(c).value); return v === '' || v instanceof Date ? '' : String(clamp(Math.round(num(v)),1,5)); };
+      ns.gut.push({ problema:pr, g:n5(2), u:n5(3), t:n5(4), obs:txt(row.getCell(8).value) });
+    }
+    // Histórico
+    const wsH = sheetOf(wb,'Historico');
+    if (wsH) for (let r = 2; r <= wsH.rowCount; r++){
+      const row = wsH.getRow(r), obj = txt(row.getCell(2).value); if (!obj) continue;
+      const periodo = txt(row.getCell(7).value), pp = periodo.split('→').map(s => parseDateAny(s.trim()));
+      let pct = cv(row.getCell(10).value); pct = pct === '' ? 0 : (num(pct) > 1.0001 ? num(pct)/100 : num(pct));
+      ns.historico.push({ key:'obj:'+(txt(row.getCell(12).value) || obj), data:parseDateAny(cv(row.getCell(1).value)) || todayISO(), objetivo:obj, tipo:txt(row.getCell(3).value),
+        meta:txt(row.getCell(4).value), acoes:txt(row.getCell(5).value), responsavel:txt(row.getCell(6).value), periodo,
+        status:txt(row.getCell(8).value), dataStatus:parseDateAny(cv(row.getCell(9).value)) || todayISO(), pct, obs:txt(row.getCell(11).value),
+        snap:{ meta:txt(row.getCell(4).value), acoes:txt(row.getCell(5).value), responsavel:txt(row.getCell(6).value), inicio:pp[0]||'', fim:pp[1]||'', status:txt(row.getCell(8).value) } });
+    }
+    const moved = checkMove();
+    tab = 'dados'; render();
+    toast('✅ “'+file.name+'” importado: '+ns.dados.length+' fatores.'+(aviso.length?' Atenção: '+aviso.join(', ')+'.':''));
+  } catch(err){ state = antigo; throw err; }
+}
+
+/* ---------- início ---------- */
+render();
+</script>
+</body>
+</html>
