@@ -160,9 +160,26 @@ table.grid th.mth{min-width:38px;text-align:center;font-size:11.5px;padding:6px 
 table.grid td.bc{text-align:right;font-size:12px;white-space:nowrap;padding:4px 8px}
 table.grid td.gc{min-width:38px;height:22px;border-right:1px solid #e3e9e7}
 table.grid td.gc.on{background:var(--teal)}
-table.grid tr.n0 td{background:#eef4f2;font-weight:600}
+table.grid tr.n0 td{background:#dcecee;font-weight:700}
+table.grid tr.n1 td{background:#f4f8f7;font-weight:600}
 table.grid td.t{font-size:13px}
 .report .tw{max-height:none;overflow:visible}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 12px;font-size:13px}
+.flow span{background:#eef4f2;border:1px solid var(--line);border-radius:999px;padding:3px 11px}
+.flow span.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.flow i{color:var(--muted);font-style:normal}
+.card.obj,.card.objh{border-left:5px solid var(--teal)}
+.obj-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.obj-t{font:700 17px/1.35 var(--serif);color:var(--teal-d);margin:2px 0 8px}
+details.wk{padding:0;scroll-margin-top:60px}
+details.wk>summary{cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap;list-style:none;padding:14px 20px}
+details.wk>summary::-webkit-details-marker{display:none}
+details.wk>summary::before{content:'▸';color:var(--teal);font-size:16px}
+details.wk[open]>summary::before{content:'▾'}
+details.wk>summary .sub{margin-left:auto;font-size:14px;color:var(--muted)}
+details.wk>summary .sub b{color:var(--teal-d)}
+details.wk[open]>summary{border-bottom:1px solid var(--line)}
+details.wk .wk-body{padding:12px 20px 16px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:50;pointer-events:none}
 #toast div{background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:90vw}
 #toast div.err{background:var(--danger)}
@@ -282,6 +299,8 @@ function mergeState(o){
 }
 let state = loadState() || defaultState();
 let saveTimer = null;
+let NOSEED = false;                 // durante a importação do Excel não semeia ações padrão
+const openCards = new Set(); let openInit = true;   // cartões abertos no Plano de trabalho
 function saveSoon(){
   $('#saved').textContent = 'Salvando…';
   clearTimeout(saveTimer);
@@ -340,17 +359,29 @@ function splitDates(ini, fim, n){
   for (let i=0; i<n; i++) out.push([f(a + seg*i + (i ? 86400000 : 0)), f(i === n-1 ? b : a + seg*(i+1))]);
   return out;
 }
-/* grade de cronograma (meses ou trimestres) a partir das datas das ações e atividades */
+const codOf = t => Object.keys(ESTR).find(k => ESTR[k] === t) || '';
+const acoesPadrao = t => gerarAcoes(t).split('\n').map(x => x.replace(/^\s*\d+[\)\.]\s*/,'').trim()).filter(Boolean);
+const okDate = x => /^\d{4}-\d{2}-\d{2}/.test(x||'') ? x.slice(0,10) : '';
+/* período de uma ação: vem das atividades (quando têm datas) ou das datas da própria ação */
+function acaoSpan(r){
+  let lo = '', hi = '';
+  (r.ativ||[]).forEach(a => [okDate(a.inicio) || okDate(r.inicio), okDate(a.fim) || okDate(r.fim)].forEach(x => { if (!x) return; if (!lo || x < lo) lo = x; if (!hi || x > hi) hi = x; }));
+  return (lo && hi) ? [lo, hi] : [okDate(r.inicio), okDate(r.fim)];
+}
+/* grade de cronograma (meses ou trimestres): objetivo → ação → atividade, a partir do Plano de trabalho */
 function gridModel(D){
   const rows = []; let lo = null, hi = null;
-  const ok = x => /^\d{4}-\d{2}-\d{2}/.test(x||'') ? x.slice(0,10) : '';
   const upd = (a,b) => [a,b].forEach(x => { if (!x) return; if (lo === null || x < lo) lo = x; if (hi === null || x > hi) hi = x; });
-  D.plano.forEach((r,i) => {
-    const ini = ok(r.inicio), fim = ok(r.fim);
-    rows.push({ nivel:0, nome:'Ação '+(i+1)+': '+(firstLine(r.acoes) || firstLine(r.objetivo)), resp:r.responsavel, ini, fim }); upd(ini,fim);
-    (r.ativ||[]).forEach(a => { if (!a.atividade && !a.inicio) return;
-      const ai = ok(a.inicio) || ini, af = ok(a.fim) || fim;
-      rows.push({ nivel:1, nome:a.atividade || '(atividade sem nome)', resp:a.responsavel || r.responsavel, ini:ai, fim:af }); upd(ai,af); });
+  D.grupos.forEach(g => {
+    const og = { nivel:0, nome:'Objetivo '+g.n+': '+firstLine(g.objetivo), resp:'', ini:'', fim:'' }; rows.push(og);
+    g.rows.forEach(r => {
+      const [ini, fim] = acaoSpan(r);
+      rows.push({ nivel:1, nome:'Ação '+r.num+': '+(firstLine(r.acoes) || '(sem nome)'), resp:r.responsavel, ini, fim }); upd(ini, fim);
+      if (ini && (!og.ini || ini < og.ini)) og.ini = ini; if (fim && (!og.fim || fim > og.fim)) og.fim = fim;
+      (r.ativ||[]).forEach(a => { if (!a.atividade && !a.inicio) return;
+        const ai = okDate(a.inicio) || okDate(r.inicio), af = okDate(a.fim) || okDate(r.fim);
+        rows.push({ nivel:2, nome:a.atividade || '(atividade sem nome)', resp:a.responsavel || r.responsavel, ini:ai, fim:af }); upd(ai, af); });
+    });
   });
   if (!rows.length || lo === null) return { cols:[], rows:[], modo:'mes', b0:0 };
   const mi = x => (+x.slice(0,4))*12 + (+x.slice(5,7)-1);
@@ -361,17 +392,17 @@ function gridModel(D){
   rows.forEach(r => { r.on = cols.map((_,k) => { if (!r.ini || !r.fim) return false; return b0+k >= bi(r.ini) && b0+k <= bi(r.fim); }); });
   return { cols, rows, modo, b0 };
 }
+const padNivel = n => n === 2 ? 'padding-left:42px;font-weight:400' : n === 1 ? 'padding-left:22px' : '';
 function gridHtml(G){
-  if (!G.cols.length) return '<p class="muted">Preencha as datas das ações (Plano Operacional) e das atividades (Plano de trabalho) para montar a grade.</p>';
-  const body = G.rows.map(r => `<tr class="n${r.nivel}"><td class="t sticky" style="min-width:260px;${r.nivel?'padding-left:26px;font-weight:400':''}">${esc(r.nome)}</td><td class="t">${esc(r.resp)}</td><td class="t" style="white-space:nowrap">${fmtBR(r.ini)} a ${fmtBR(r.fim)}</td>${r.on.map(on => `<td class="gc${on?' on':''}"></td>`).join('')}</tr>`).join('');
-  return `<div class="tw"><table class="grid"><thead><tr><th class="sticky">Ação / atividade</th><th>Responsável</th><th>Período</th>${G.cols.map(c => `<th class="mth">${c}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>
-    <p class="muted" style="margin-top:6px">Cada coluna é um ${G.modo === 'mes' ? 'mês' : 'trimestre'}. As células coloridas mostram o período previsto.</p>`;
+  if (!G.cols.length) return '<p class="muted">Preencha as datas das atividades (Plano de trabalho) para montar a grade.</p>';
+  const body = G.rows.map(r => `<tr class="n${r.nivel}"><td class="t sticky" style="min-width:280px;${padNivel(r.nivel)}">${esc(r.nome)}</td><td class="t">${esc(r.resp)}</td><td class="t" style="white-space:nowrap">${r.ini ? fmtBR(r.ini)+' a '+fmtBR(r.fim) : ''}</td>${r.on.map(on => `<td class="gc${on?' on':''}"></td>`).join('')}</tr>`).join('');
+  return `<div class="tw"><table class="grid"><thead><tr><th class="sticky">Objetivo / ação / atividade</th><th>Responsável</th><th>Período</th>${G.cols.map(c => `<th class="mth">${c}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>
+    <p class="muted" style="margin-top:6px">Cada coluna é um ${G.modo === 'mes' ? 'mês' : 'trimestre'}. As células coloridas mostram o período previsto, conforme as datas das atividades.</p>`;
 }
 const nf = v => v ? v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) : '';
 /* grade do orçamento: o custo de cada atividade é distribuído pelos meses (ou trimestres) entre as datas de início e fim */
 function budgetModel(D){
   const G = gridModel(D), cols = G.cols, n = cols.length, b0 = G.b0, modo = G.modo;
-  const ok = x => /^\d{4}-\d{2}-\d{2}/.test(x||'') ? x.slice(0,10) : '';
   const bidx = d => { const mi = (+d.slice(0,4))*12 + (+d.slice(5,7)-1); return (modo === 'mes' ? mi : Math.floor(mi/3)) - b0; };
   const spread = (ini, fim, cost) => {
     const vals = Array(n).fill(0); if (!cost) return { vals, sem:0 };
@@ -382,21 +413,25 @@ function budgetModel(D){
     return { vals, sem:0 };
   };
   const rows = [], tot = { vals:Array(n).fill(0), sem:0, total:0 };
-  D.plano.forEach((r,i) => {
-    const ini = ok(r.inicio), fim = ok(r.fim), acts = [];
-    (r.ativ||[]).forEach(a => { const c = num(a.custo); acts.push(Object.assign({ nivel:1, nome:a.atividade || '(atividade sem nome)', total:c }, spread(ok(a.inicio) || ini, ok(a.fim) || fim, c))); });
-    const ar = { nivel:0, nome:'Ação '+(i+1)+': '+(firstLine(r.acoes) || firstLine(r.objetivo)), vals:Array(n).fill(0), sem:0, total:0 };
-    acts.forEach(x => { x.vals.forEach((v,j) => ar.vals[j] += v); ar.sem += x.sem; ar.total += x.total; });
-    rows.push(ar); acts.forEach(x => rows.push(x));
-    ar.vals.forEach((v,j) => tot.vals[j] += v); tot.sem += ar.sem; tot.total += ar.total;
+  D.grupos.forEach(g => {
+    const og = { nivel:0, nome:'Objetivo '+g.n+': '+firstLine(g.objetivo), vals:Array(n).fill(0), sem:0, total:0 }; rows.push(og);
+    g.rows.forEach(r => {
+      const acts = [];
+      (r.ativ||[]).forEach(a => { const c = num(a.custo); acts.push(Object.assign({ nivel:2, nome:a.atividade || '(atividade sem nome)', total:c }, spread(okDate(a.inicio) || okDate(r.inicio), okDate(a.fim) || okDate(r.fim), c))); });
+      const ar = { nivel:1, nome:'Ação '+r.num+': '+(firstLine(r.acoes) || '(sem nome)'), vals:Array(n).fill(0), sem:0, total:0 };
+      acts.forEach(x => { x.vals.forEach((v,j) => ar.vals[j] += v); ar.sem += x.sem; ar.total += x.total; });
+      rows.push(ar); acts.forEach(x => rows.push(x));
+      ar.vals.forEach((v,j) => og.vals[j] += v); og.sem += ar.sem; og.total += ar.total;
+    });
+    og.vals.forEach((v,j) => tot.vals[j] += v); tot.sem += og.sem; tot.total += og.total;
   });
   const acum = []; let run = 0; tot.vals.forEach(v => { run += v; acum.push(run); });
   return { cols, rows, tot, acum, modo, sem:tot.sem > 0, temCusto:tot.total > 0 };
 }
 function budgetHtml(B){
   if (!B.temCusto) return '<p class="muted">Informe o valor em “Quanto custa (R$)” e as datas das atividades para montar a grade do orçamento.</p>';
-  const head = `<th class="sticky">Ação / atividade</th><th>Total (R$)</th>${B.cols.map(c => `<th class="mth" style="min-width:76px">${c}</th>`).join('')}${B.sem ? '<th class="mth" style="min-width:76px">Sem data</th>' : ''}`;
-  const body = B.rows.map(r => `<tr class="n${r.nivel}"><td class="t sticky" style="min-width:260px;${r.nivel ? 'padding-left:26px;font-weight:400' : ''}">${esc(r.nome)}</td><td class="bc">${nf(r.total)}</td>${r.vals.map(v => `<td class="bc">${nf(v)}</td>`).join('')}${B.sem ? `<td class="bc">${nf(r.sem)}</td>` : ''}</tr>`).join('');
+  const head = `<th class="sticky">Objetivo / ação / atividade</th><th>Total (R$)</th>${B.cols.map(c => `<th class="mth" style="min-width:76px">${c}</th>`).join('')}${B.sem ? '<th class="mth" style="min-width:76px">Sem data</th>' : ''}`;
+  const body = B.rows.map(r => `<tr class="n${r.nivel}"><td class="t sticky" style="min-width:280px;${padNivel(r.nivel)}">${esc(r.nome)}</td><td class="bc">${nf(r.total)}</td>${r.vals.map(v => `<td class="bc">${nf(v)}</td>`).join('')}${B.sem ? `<td class="bc">${nf(r.sem)}</td>` : ''}</tr>`).join('');
   const foot = `<tr><td class="sticky">Total do período</td><td class="bc">${nf(B.tot.total)}</td>${B.tot.vals.map(v => `<td class="bc">${nf(v)}</td>`).join('')}${B.sem ? `<td class="bc">${nf(B.tot.sem)}</td>` : ''}</tr>
     <tr><td class="sticky">Acumulado</td><td class="bc"></td>${B.acum.map(v => `<td class="bc">${nf(v)}</td>`).join('')}${B.sem ? '<td class="bc"></td>' : ''}</tr>`;
   return `<div class="tw"><table class="grid"><thead><tr>${head}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
@@ -448,17 +483,23 @@ function compute(){
     metas.push({ cruz:r.desc, objetivo:r.objetivo, estrategia:r.estrategia, meta:metaSMART(r.estrategia, r.score), score:r.score });
   }
 
-  // Plano Operacional
-  const plano = [], defs = {};
+  // Plano Operacional: objetivo → ações (linhas) → atividades (Plano de trabalho)
+  const plano = [], defs = {}, grupos = [];
   const derivados = metas.slice(0, C.maxTows);
   derivados.forEach((m, idx) => {
-    const key = 'obj:'+m.cruz, o = state.plano[key] || (state.plano[key] = {});
-    if (!o.inicio) o.inicio = addMonthsISO(idx);        // datas padrão ficam fixas depois de geradas
+    const key = 'obj:'+m.cruz; let o = state.plano[key]; const novo = !o;
+    if (novo) o = NOSEED ? {} : (state.plano[key] = { seeded:true });
+    else if (!NOSEED && !o.seeded) o.seeded = true;           // estados antigos: não semeia
+    if (!o.inicio) o.inicio = addMonthsISO(idx);               // datas padrão ficam fixas depois de geradas
     if (!o.fim) o.fim = addMonthsISO(idx+3);
-    const def = { objTxt:m.objetivo, meta:m.meta, acoes:gerarAcoes(m.estrategia), responsavel:'A definir', recursos:'A definir',
+    const passos = acoesPadrao(m.estrategia);
+    const def = { objTxt:m.objetivo, meta:m.meta, acoes:passos[0], responsavel:'A definir', recursos:'A definir',
       kpi:definirKPI(m.estrategia), metaNum:Math.min(100, Math.round(m.score*2.5)), status:'Não Iniciado',
       riscos:'A identificar', historico:HIST_OPT[0] };
     defs[key] = def;
+    if (novo && !NOSEED) passos.slice(1).forEach(pn => state.manual.push({ id:state.seq++, after:key, objetivo:def.objTxt, tipo:m.estrategia, score:m.score,
+      meta:m.meta, acoes:pn, responsavel:'A definir', inicio:o.inicio, fim:o.fim, recursos:'A definir', kpi:def.kpi, metaNum:def.metaNum,
+      status:'Não Iniciado', riscos:'A identificar', historico:HIST_OPT[0] }));
     const row = { key, manual:false, cruz:m.cruz, objetivo:pk(o.objTxt,def.objTxt), tipo:m.estrategia, score:m.score,
       meta:pk(o.meta,def.meta), acoes:pk(o.acoes,def.acoes), responsavel:pk(o.responsavel,def.responsavel),
       inicio:o.inicio, fim:o.fim, recursos:pk(o.recursos,def.recursos), kpi:pk(o.kpi,def.kpi),
@@ -467,9 +508,18 @@ function compute(){
       por:o.por||'', onde:o.onde||'', como:o.como||'', ativ:o.ativ||[] };
     row.custo = custoDe(row);
     plano.push(row);
-    state.manual.filter(x => x.after === key).forEach(x => plano.push(manualRow(x, row)));
+    const grp = { n:grupos.length+1, cruz:m.cruz, derivedKey:key, objetivo:row.objetivo, tipo:row.tipo, score:m.score, meta:row.meta,
+      kpi:row.kpi, metaNum:row.metaNum, prioridade:row.prioridade, rows:[row] };
+    grupos.push(grp);
+    state.manual.filter(x => x.after === key).forEach(x => { const mr = manualRow(x, row); plano.push(mr); grp.rows.push(mr); });
   });
-  state.manual.filter(x => !derivados.some(m => 'obj:'+m.cruz === x.after)).forEach(x => plano.push(manualRow(x)));
+  state.manual.filter(x => !derivados.some(m => 'obj:'+m.cruz === x.after)).forEach(x => {
+    const mr = manualRow(x); plano.push(mr);
+    let g = grupos.find(q => !q.derivedKey && q.cruz === mr.cruz);
+    if (!g){ g = { n:grupos.length+1, cruz:mr.cruz, derivedKey:null, objetivo:mr.objetivo, tipo:mr.tipo, score:mr.score, meta:mr.meta, kpi:mr.kpi, metaNum:mr.metaNum, prioridade:mr.prioridade, rows:[] }; grupos.push(g); }
+    g.rows.push(mr);
+  });
+  grupos.forEach(g => g.rows.forEach((r,j) => { r.num = g.n+'.'+(j+1); r.gn = g.n; }));
   const custoTotal = plano.reduce((t,r) => t + r.custo, 0);
 
   // Indicadores
@@ -487,10 +537,11 @@ function compute(){
   });
 
   // Cronograma (trimestres reais a partir das datas do plano)
-  const vistos = new Set(), cr = [];
-  plano.slice(0,20).forEach(r => {
-    if (!r.objetivo || vistos.has(r.objetivo)) return; vistos.add(r.objetivo);
-    cr.push({ objetivo:r.objetivo, qi:quarterIdx(r.inicio), qf:quarterIdx(r.fim), status:r.status === 'Não Iniciado' ? 'Planejado' : r.status });
+  const cr = grupos.slice(0,20).map(g => {
+    let lo = '', hi = ''; g.rows.forEach(r => { const [i,f] = acaoSpan(r); if (i && (!lo || i < lo)) lo = i; if (f && (!hi || f > hi)) hi = f; });
+    const sts = g.rows.map(r => r.status);
+    const status = sts.every(x => x === 'Concluído') ? 'Concluído' : sts.every(x => x === 'Não Iniciado') ? 'Planejado' : sts.some(x => x === 'Em Andamento' || x === 'Concluído') ? 'Em Andamento' : sts[0];
+    return { objetivo:g.objetivo, qi:quarterIdx(lo), qf:quarterIdx(hi), status };
   });
   const qs = cr.flatMap(c => [c.qi, c.qf]).filter(x => x != null);
   let q0 = qs.length ? Math.min(...qs) : null, q1 = qs.length ? Math.max(...qs) : null;
@@ -500,32 +551,51 @@ function compute(){
 
   const gut = state.gut.map(x => { const g=num(x.g), u=num(x.u), t=num(x.t), sc = g&&u&&t ? g*u*t : 0; return { score:sc, cls:gutClass(sc) }; });
   gut.map((r,i)=>({s:r.score,i})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||a.i-b.i).forEach((x,k)=>{ gut[x.i].pos = k+1; });
-  return { dados, totais, G, gut, tows, totalPossivel:todas.length, ranking, metas, plano, defs, custoTotal, indic, cronograma };
+  return { dados, totais, G, gut, tows, totalPossivel:todas.length, ranking, metas, plano, grupos, defs, custoTotal, indic, cronograma };
 }
 function manualRow(x, par){
   const r = Object.assign({}, x, { key:'man:'+x.id, manual:true, cruz:par ? par.cruz : String(x.after||'').replace(/^obj:/,''),
     prioridade:calcularPrioridade((par ? par.score : x.score) || 0), por:x.por||'', onde:x.onde||'', como:x.como||'', ativ:x.ativ||[] });
-  if (par){ r.objetivo = par.objetivo; r.tipo = par.tipo; r.score = par.score; }
+  if (par){ r.objetivo = par.objetivo; r.tipo = par.tipo; r.score = par.score; r.meta = par.meta; r.kpi = par.kpi; r.metaNum = par.metaNum; }
   r.custo = custoDe(r); return r;
+}
+/* ações: promover/remover */
+function promoverIrmao(key){
+  const sib = state.manual.find(x => x.after === key); if (!sib) return false;
+  const o = planObj(key);
+  ['acoes','responsavel','inicio','fim','recursos','status','riscos','historico','por','onde','como','ativ'].forEach(f => { if (sib[f] !== undefined) o[f] = sib[f]; else delete o[f]; });
+  state.manual = state.manual.filter(x => x !== sib); return true;
+}
+function removerAcao(key){
+  const D = compute(), r = D.plano.find(x => x.key === key); if (!r) return;
+  const g = D.grupos.find(q => q.rows.some(x => x.key === key));
+  if (!g || g.rows.length < 2){ toast('Cada objetivo precisa ter ao menos uma ação. Para encerrar o objetivo, use o status e “Enviar para o Histórico”.','err'); return; }
+  if (!confirm('Excluir a ação “'+(firstLine(r.acoes) || 'sem nome')+'” e todas as suas atividades?')) return;
+  if (r.manual) state.manual = state.manual.filter(x => 'man:'+x.id !== key); else promoverIrmao(key);
+  openCards.delete(key); render();
 }
 
 /* ---------- mover para o Histórico ---------- */
 function checkMove(){
-  const D = compute(); let n = 0;
-  D.plano.forEach(r => {
-    if (r.historico === HIST_OPT[1] && STATUS_HIST.includes(r.status)){
-      const ind = D.indic.find(i => i.kpi === r.kpi);
-      const snap = Object.assign({}, r); delete snap.key; delete snap.manual; delete snap.prioridade; delete snap.custo;
-      snap.objTxt = r.manual ? undefined : (state.plano[r.key] || {}).objTxt;
-      if (r.manual) snap.id = state.manual.find(x => 'man:'+x.id === r.key)?.id;
-      state.historico.push({ key:r.key, cruz:r.cruz, data:todayISO(), objetivo:r.objetivo, tipo:r.tipo, meta:r.meta, acoes:r.acoes,
-        responsavel:r.responsavel, periodo:fmtBR(r.inicio)+' → '+fmtBR(r.fim), status:r.status, dataStatus:todayISO(),
-        pct: ind ? ind.pct : 0, obs:'', snap });
-      if (r.manual) state.manual = state.manual.filter(x => 'man:'+x.id !== r.key); else delete state.plano[r.key];
-      n++;
-    }
-  });
-  if (n) toast('✅ '+n+' item(ns) movido(s) para o Histórico');
+  let n = 0;
+  for (let guard=0; guard<500; guard++){
+    const D = compute();
+    const r = D.plano.find(x => x.historico === HIST_OPT[1] && STATUS_HIST.includes(x.status)); if (!r) break;
+    const ind = D.indic.find(i => i.kpi === r.kpi);
+    const snap = Object.assign({}, r); ['key','manual','prioridade','custo','num','gn'].forEach(k => delete snap[k]);
+    snap.objTxt = r.manual ? undefined : (state.plano[r.key] || {}).objTxt;
+    let hkey = r.key;
+    if (r.manual) snap.id = (state.manual.find(x => 'man:'+x.id === r.key) || {}).id;
+    else if (state.manual.some(x => x.after === r.key)){ snap.id = state.seq++; snap.after = r.key; hkey = 'man:'+snap.id; }   // a ação sai, o objetivo continua com as demais
+    state.historico.push({ key:hkey, cruz:r.cruz, data:todayISO(), objetivo:r.objetivo, tipo:r.tipo, meta:r.meta, acoes:r.acoes,
+      responsavel:r.responsavel, periodo:fmtBR(r.inicio)+' → '+fmtBR(r.fim), status:r.status, dataStatus:todayISO(),
+      pct: ind ? ind.pct : 0, obs:'', snap });
+    if (r.manual) state.manual = state.manual.filter(x => 'man:'+x.id !== r.key);
+    else if (hkey !== r.key) promoverIrmao(r.key);
+    else delete state.plano[r.key];
+    n++;
+  }
+  if (n) toast('✅ '+n+' ação(ões) movida(s) para o Histórico');
   return n;
 }
 function restaurar(i){
@@ -549,7 +619,8 @@ function reportModel(D){
   else if (Fr > F && A > O) leitura = 'Predomínio de cuidados, necessidade de fortalecimento estrutural e proteção de conquistas.';
   else leitura = 'Configuração estratégica mista, exigindo equilíbrio entre fortalecimento interno e adaptação ao contexto.';
   const top5 = D.ranking.slice(0,5).map((r,i) => `${i+1}. ${r.objetivo} — ${r.estrategia} (Pontuação: ${r.score})`);
-  const orc = D.plano.map((r,i) => ({ acao:'Ação '+(i+1)+': '+(firstLine(r.acoes) || firstLine(r.objetivo)), n:(r.ativ||[]).length, sub:r.custo }));
+  const BM = budgetModel(D);
+  const orc = BM.rows.filter(x => x.nivel < 2).map(x => ({ acao:x.nome, nivel:x.nivel, sub:x.total }));
   const gut = state.gut.map((x,i)=>({x,r:D.gut[i]})).filter(o=>o.r.pos && o.r.pos<=3).sort((a,b)=>a.r.pos-b.r.pos)
     .map(o=>`${o.r.pos}. ${o.x.problema||'(sem nome)'} (G${o.x.g} × U${o.x.u} × T${o.x.t} = ${o.r.score} · ${o.r.cls})`);
   const plano = D.plano.filter(r => !STATUS_HIST.includes(r.status) && String(r.acoes||'').trim()).slice(0,5).map(r => {
@@ -562,7 +633,7 @@ function reportModel(D){
     if (c.qi != null && c.qf != null) t = c.qi === c.qf ? quarterLabel(c.qi) : quarterLabel(c.qi)+' a '+quarterLabel(c.qf);
     return { ini:c.objetivo.slice(0,60), trim:t };
   });
-  return { texto, leitura, top5, gut, orc, orcTotal:D.custoTotal, orcGrid:budgetModel(D), grid:gridModel(D), plano, kpis, crono, nome:state.config.nome, contato:state.config.contato,
+  return { texto, leitura, top5, gut, orc, orcTotal:D.custoTotal, orcGrid:BM, grid:gridModel(D), plano, kpis, crono, nome:state.config.nome, contato:state.config.contato,
     municipio:state.config.municipio, tecnico:state.config.tecnico, contatoResp:state.config.contatoResp,
     periodo:(()=>{ const i=state.config.periodoIni, f=state.config.periodoFim; return i&&f ? fmtBR(i)+' a '+fmtBR(f) : i ? 'A partir de '+fmtBR(i) : f ? 'Até '+fmtBR(f) : ''; })(), gerado:new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}),
     orient:['✅ Revisite este relatório a cada 3 meses.','✅ As prioridades (Top 5) guiam decisões de curto prazo.','✅ Atualize os KPIs mensalmente.','✅ Para ajustar: edite a aba Dados — tudo é recalculado automaticamente.'] };
@@ -604,7 +675,7 @@ const HELP = {
   'Descrição.tows':'Os dois fatores combinados. Exemplo: “Feira semanal consolidada + Compras públicas”.',
   'Pontuação':'Calculada: soma dos impactos dos dois fatores. Quanto maior, mais prioritária a estratégia.',
   'Objetivo':'Frase com verbo que diz o que o grupo quer alcançar. O sistema sugere o texto a partir do cruzamento de dois fatores; você pode reescrever. Use ➕ para acrescentar outras ações ao mesmo objetivo.',
-  'Ação (o quê)':'O nome da ação: o que será feito. É o mesmo campo “O quê” do Plano de trabalho (mudou aqui, muda lá). Descreva em uma frase que comece com um verbo (ex.: “Organizar a venda coletiva para escolas”). Detalhes como por quê, onde, como, atividades e custos ficam na aba Plano de trabalho.',
+  'Ação (o quê)':'O nome da ação: o que será feito dentro do objetivo. Cada objetivo tem várias ações e cada ação tem suas atividades no Plano de trabalho. É o mesmo campo “O quê” do Plano de trabalho. É o mesmo campo “O quê” do Plano de trabalho (mudou aqui, muda lá). Descreva em uma frase que comece com um verbo (ex.: “Organizar a venda coletiva para escolas”). Detalhes como por quê, onde, como, atividades e custos ficam na aba Plano de trabalho.',
   'Atividade':'Passo concreto dentro da ação. Ex.: “Visitar as escolas para apresentar os produtos”.',
   'Objetivo da atividade':'Para que serve a atividade: o resultado que ela precisa trazer.',
   'Metodologia':'Como a atividade será feita: reunião, oficina, visita, mutirão, curso…',
@@ -664,8 +735,8 @@ function viewTutorial(){
     <li><b>Identifique a comunidade na aba Identificação:</b> nome, contato oficial, responsável pelo preenchimento e período de construção do plano.</li>
     <li><b>Cadastre os fatores na aba Dados.</b> Para cada fator escolha o tipo, dê um nome curto, uma pontuação de 0 a 10 (quão forte ou grave é) e um peso de 1 a 3 (quão importante é para o grupo).</li>
     <li><b>Veja as estratégias.</b> O sistema cruza os fatores (Matriz TOWS), ordena pelas maiores pontuações (Ranking) e propõe Metas.</li>
-    <li><b>Complete o Plano Operacional.</b> Defina responsável, datas, recursos, riscos e acompanhe o status de cada ação. Use ➕ para acrescentar outras ações ao mesmo objetivo.</li>
-    <li><b>Detalhe cada ação no Plano de trabalho:</b> 5W2H, atividades, responsáveis, datas e custos. O sistema soma tudo e monta o cronograma.</li>
+    <li><b>Organize as ações no Plano Operacional.</b> Cada objetivo estratégico tem várias ações (o sistema sugere três; edite, exclua ou use ➕ para acrescentar). Defina responsável, datas, recursos, riscos e acompanhe o status.</li>
+    <li><b>Detalhe cada ação no Plano de trabalho:</b> 5W2H e a tabela de atividades (metodologia, materiais, verificação, responsável, datas e custo). Daí saem o orçamento e o cronograma.</li>
     <li><b>Priorize problemas com a Matriz GUT</b> (opcional): dê notas de 1 a 5 para Gravidade, Urgência e Tendência. O produto das três mostra o que atacar primeiro.</li>
     <li><b>Acompanhe os Indicadores.</b> Registre a situação inicial e o valor atual; o sistema calcula o percentual atingido.</li>
     <li><b>Gere o Relatório</b> com as assinaturas e imprima ou salve em PDF para a reunião da comunidade.</li>
@@ -807,45 +878,47 @@ function viewMetas(D){
 }
 
 /* --- Plano Operacional --- */
+const flowBar = a => `<div class="flow" aria-label="Como o plano se organiza"><span class="${a==='obj'?'on':''}">1 · Objetivo estratégico</span><i>→</i><span class="${a==='acao'?'on':''}">2 · Ações</span><i>→</i><span class="${a==='ativ'?'on':''}">3 · Atividades (Plano de trabalho)</span><i>→</i><span>Orçamento e cronograma</span></div>`;
+const lab = (t,k) => `${t}<button class="q" type="button" data-act="help" data-k="${esc(k)}" data-l="${esc(t)}" title="${esc(HELP[k]||'')}" aria-label="Ajuda sobre ${esc(t)}" aria-expanded="false">?</button>`;
 function viewPlano(D){
-  if (!D.plano.length) return `<section class="card"><h2>Plano Operacional</h2>${emptyMsg('O plano é gerado a partir das Metas','Cadastre os fatores para gerar as primeiras ações.',goDados)}</section>`;
+  if (!D.plano.length) return `<section class="card"><h2>Plano Operacional</h2>${emptyMsg('O plano é gerado a partir das Metas','Cadastre os fatores para gerar os primeiros objetivos e ações.',goDados)}</section>`;
   const kp = [...new Set(['% Ampliação de Resultados','Nível de Redução de Riscos','Índice de Fortalecimento','Grau de Proteção'].concat(D.plano.map(r=>r.kpi)))];
-  const body = D.plano.map((r,i) => {
-    const espera = r.historico === HIST_OPT[1] && !STATUS_HIST.includes(r.status);
-    return `<tr data-key="${esc(r.key)}" class="${stClass(r.status)}">
-    <td class="n">${i+1}</td>
-    <td class="sticky" style="min-width:270px;max-width:300px">${r.manual
-      ? `<div class="t">${esc(r.objetivo)}<span class="tag">ação adicional</span></div>`
-      : `<textarea data-act="p" data-f="objTxt" rows="4" aria-label="Objetivo">${esc(r.objetivo)}</textarea><span class="hint2" style="padding:0 10px 6px">Cruzamento: ${esc(r.cruz)}</span>`}</td>
-    <td class="t" style="min-width:130px">${esc(r.tipo)}</td>
-    <td style="min-width:220px"><textarea data-act="p" data-f="meta">${esc(r.meta)}</textarea></td>
-    <td style="min-width:260px"><textarea data-act="p" data-f="acoes" rows="4" placeholder="Descreva a ação (comece com um verbo)">${esc(r.acoes)}</textarea></td>
-    <td style="min-width:140px"><input data-act="p" data-f="responsavel" value="${esc(r.responsavel)}"></td>
-    <td style="min-width:140px"><input type="date" data-act="p" data-f="inicio" value="${esc(r.inicio)}"></td>
-    <td style="min-width:140px"><input type="date" data-act="p" data-f="fim" value="${esc(r.fim)}"></td>
-    <td style="min-width:160px"><textarea data-act="p" data-f="recursos">${esc(r.recursos)}</textarea></td>
-    <td style="min-width:190px"><input list="kpis" data-act="p" data-f="kpi" value="${esc(r.kpi)}"></td>
-    <td style="min-width:100px"><input type="number" min="0" max="100" step="1" data-act="p" data-f="metaNum" value="${esc(r.metaNum)}" title="Meta numérica em %"></td>
-    <td style="min-width:140px"><select data-act="p" data-f="status">${opts(STATUS,r.status)}</select></td>
-    <td style="min-width:180px"><textarea data-act="p" data-f="riscos">${esc(r.riscos)}</textarea></td>
-    <td class="calc" style="min-width:90px"><span class="badge p-${norm(r.prioridade)}">${r.prioridade}</span></td>
-    <td style="min-width:190px"><select data-act="p" data-f="historico">${opts(HIST_OPT,r.historico)}</select>${espera?'<span class="hint">Aguardando status Concluído, Abandonado ou Substituído</span>':''}</td>
-    <td style="min-width:120px;white-space:nowrap"><button class="x" data-act="add-a" title="Adicionar outra ação a este objetivo" aria-label="Adicionar outra ação a este objetivo">➕</button><button class="x" data-act="dup" title="Duplicar linha" aria-label="Duplicar linha">⧉</button>${r.manual?'<button class="x" data-act="del-m" title="Excluir esta linha" aria-label="Excluir esta linha">🗑</button>':''}</td></tr>`;
-  }).join('');
-  return `<section class="card"><h2>Plano Operacional</h2>
-    <p class="muted">Cada objetivo pode ter várias ações: use ➕ para acrescentar outra ação ao mesmo objetivo (aparece logo abaixo). O objetivo é sugerido pelo sistema a partir do cruzamento dos fatores, mas você pode reescrevê-lo. Detalhes de cada ação (por quê, onde, como, atividades e custos) ficam na aba <b>Plano de trabalho</b>. Para arquivar uma ação, deixe o status Concluído, Abandonado ou Substituído e escolha “Enviar para o Histórico”.</p>
-    <datalist id="kpis">${kp.map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
-    ${wrap(th('#','Objetivo','Tipo de estratégia','Meta SMART','Ação (o quê)','Responsável','Início','Fim','Recursos','KPI','Meta numérica (%)','Status','Riscos','Prioridade','📤 Histórico',''), body)}</section>`;
+  const blocos = D.grupos.map(g => {
+    const dk = g.derivedKey;
+    const campos = dk ? `<div class="w5" data-key="${esc(dk)}">
+        <label class="f">${lab('Objetivo estratégico','Objetivo')}<textarea data-act="p" data-f="objTxt" rows="3">${esc(g.objetivo)}</textarea><span class="hint2">Cruzamento de fatores: ${esc(g.cruz)}</span></label>
+        <label class="f">${lab('Meta SMART','Meta SMART')}<textarea data-act="p" data-f="meta" rows="3">${esc(g.meta)}</textarea></label>
+        <label class="f">${lab('KPI (indicador)','KPI')}<input list="kpis" data-act="p" data-f="kpi" value="${esc(g.kpi)}"></label>
+        <label class="f">${lab('Meta numérica (%)','Meta numérica (%)')}<input type="number" min="0" max="100" step="1" data-act="p" data-f="metaNum" value="${esc(g.metaNum)}"></label>
+      </div>` : `<p class="obj-t">${esc(g.objetivo)}</p>`;
+    const linhas = g.rows.map(r => {
+      const espera = r.historico === HIST_OPT[1] && !STATUS_HIST.includes(r.status);
+      return `<tr data-key="${esc(r.key)}" class="${stClass(r.status)}">
+        <td class="n"><b>${r.num}</b></td>
+        <td style="min-width:220px"><textarea data-act="p" data-f="acoes" rows="2" placeholder="Descreva a ação (comece com um verbo)">${esc(r.acoes)}</textarea></td>
+        <td style="min-width:110px"><input data-act="p" data-f="responsavel" value="${esc(r.responsavel)}"></td>
+        <td style="min-width:125px"><input type="date" data-act="p" data-f="inicio" value="${esc(r.inicio)}"></td>
+        <td style="min-width:125px"><input type="date" data-act="p" data-f="fim" value="${esc(r.fim)}"></td>
+        <td style="min-width:110px"><textarea data-act="p" data-f="recursos" rows="2">${esc(r.recursos)}</textarea></td>
+        <td style="min-width:110px"><textarea data-act="p" data-f="riscos" rows="2">${esc(r.riscos)}</textarea></td>
+        <td style="min-width:115px"><select data-act="p" data-f="status">${opts(STATUS,r.status)}</select></td>
+        <td style="min-width:140px"><select data-act="p" data-f="historico">${opts(HIST_OPT,r.historico)}</select>${espera?'<span class="hint">Aguardando status Concluído, Abandonado ou Substituído</span>':''}</td>
+        <td style="min-width:110px;white-space:nowrap"><button class="btn sm sec" data-act="goto-w" title="Abrir a tabela de atividades desta ação">🛠️ Atividades</button><br><span class="hint2" style="padding:2px 4px">${money(r.custo)}</span></td>
+        <td style="min-width:64px;white-space:nowrap"><button class="x" data-act="dup" title="Duplicar ação" aria-label="Duplicar ação">⧉</button><button class="x" data-act="del-act" title="Excluir ação" aria-label="Excluir ação">🗑</button></td></tr>`; }).join('');
+    return `<section class="card obj">
+      <div class="obj-h"><span class="badge b-${codOf(g.tipo)||'FO'}">Objetivo ${g.n}</span><span class="badge p-${norm(g.prioridade)}">Prioridade ${g.prioridade}</span><span class="muted" style="margin:0">${esc(g.tipo)}</span></div>
+      ${campos}
+      <div class="tw" style="max-height:none"><table><thead><tr>${th('#','Ação (o quê)','Responsável','Início','Fim','Recursos','Riscos','Status','📤 Histórico','','')}</tr></thead><tbody>${linhas}</tbody></table></div>
+      ${dk ? `<div class="toolbar" data-key="${esc(dk)}"><button class="btn sm" data-act="add-a">➕ Adicionar ação a este objetivo</button><span class="count">A tabela de atividades da nova ação já aparece no Plano de trabalho.</span></div>` : ''}
+    </section>`; }).join('');
+  return `<section class="card"><h2>Plano Operacional</h2>${flowBar('acao')}
+    <p class="muted">Cada <b>objetivo estratégico</b> tem várias <b>ações</b>. O sistema sugere três ações por objetivo; você pode reescrevê-las, excluir ou acrescentar outras com “➕ Adicionar ação”. O detalhamento (atividades, metodologia, materiais, custos) de cada ação fica no <b>Plano de trabalho</b>, e é dali que saem o orçamento e o cronograma. Para arquivar uma ação encerrada, deixe o status Concluído, Abandonado ou Substituído e escolha “Enviar para o Histórico”.</p></section>
+    <datalist id="kpis">${kp.map(k=>`<option value="${esc(k)}">`).join('')}</datalist>${blocos}`;
 }
 
 /* --- Plano de trabalho --- */
-function viewTrabalho(D){
-  if (!D.plano.length) return `<section class="card"><h2>Plano de trabalho</h2>${emptyMsg('Ainda não há ações','As ações vêm do Plano Operacional, que é gerado a partir dos Dados.',goDados)}</section>`;
-  const head = `<section class="card"><h2>Plano de trabalho</h2>
-    <p class="muted">Para cada ação do Plano Operacional, complete o 5W2H (O quê, Por quê, Onde, Quem, Quando, Como e Quanto) e liste as atividades com materiais, meios de verificação, responsável, datas e custo. Os valores são somados sozinhos: subtotal de cada ação e custo total. Se uma atividade se repete em outro período, use ⧉ para duplicá-la e mude as datas.</p>
-    <div class="totalbar">Custo total de todas as ações: <b class="wkTotal">${money(D.custoTotal)}</b></div></section>`;
-  const cards = D.plano.map((r,i) => {
-    const rows = (r.ativ||[]).map((a,j) => `<tr data-a="${j}"><td class="n">${j+1}</td>
+function cardAcao(r, aberto){
+  const rows = (r.ativ||[]).map((a,j) => `<tr data-a="${j}"><td class="n">${j+1}</td>
       <td style="min-width:210px"><textarea data-act="w" data-f="atividade" rows="2">${esc(a.atividade)}</textarea></td>
       <td style="min-width:200px"><textarea data-act="w" data-f="objetivo" rows="2">${esc(a.objetivo)}</textarea></td>
       <td style="min-width:200px"><textarea data-act="w" data-f="metodologia" rows="2">${esc(a.metodologia)}</textarea></td>
@@ -856,13 +929,12 @@ function viewTrabalho(D){
       <td style="min-width:140px"><input type="date" data-act="w" data-f="fim" value="${esc(a.fim)}"></td>
       <td style="min-width:130px"><input type="number" min="0" step="0.01" data-act="w" data-f="custo" value="${esc(a.custo)}" placeholder="0,00"></td>
       <td style="width:130px;white-space:nowrap"><button class="x" data-act="ins-w" title="Inserir atividade abaixo" aria-label="Inserir atividade abaixo">➕</button><button class="x" data-act="dup-w" title="Duplicar atividade (para repetir em outro período)" aria-label="Duplicar atividade">⧉</button><button class="x" data-act="del-w" title="Excluir atividade" aria-label="Excluir atividade">✕</button></td></tr>`).join('')
-      || '<tr><td colspan="11" class="t" style="color:var(--muted)">Nenhuma atividade ainda. Use “Adicionar atividade” ou “Sugerir atividades a partir da ação”.</td></tr>';
-    const tabela = `<div class="tw" style="max-height:none"><table><thead><tr>${th('#','Atividade','Objetivo da atividade','Metodologia','Mat. didáticos','Meios de verificação / indicadores','Responsável','Início','Fim','Quanto custa (R$)','')}</tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="9" style="text-align:right">Subtotal da ação ${i+1}</td><td class="money wkSub">${money(r.custo)}</td><td></td></tr></tfoot></table></div>`;
-    return `<section class="card wk" data-key="${esc(r.key)}">
-      <div class="wk-h"><span class="badge p-${norm(r.prioridade)}">Ação ${i+1}</span><span class="obj wkName">${esc(firstLine(r.acoes) || '(descreva a ação)')}</span></div>
-      <p class="muted" style="margin:0 0 4px">Objetivo: ${esc(r.objetivo)}${r.manual?'<span class="tag">ação adicional</span>':''}</p>
+    || '<tr><td colspan="11" class="t" style="color:var(--muted)">Nenhuma atividade ainda. Use “Adicionar atividade” ou “Sugerir atividades a partir da ação”.</td></tr>';
+  return `<details class="card wk" data-key="${esc(r.key)}"${aberto ? ' open' : ''}>
+    <summary><span class="badge p-${norm(r.prioridade)}">Ação ${r.num}</span><span class="obj wkName" style="font-weight:600;color:var(--teal-d)">${esc(firstLine(r.acoes) || '(descreva a ação)')}</span>${r.manual ? '' : ''}<span class="sub">Subtotal: <b class="wkSub">${money(r.custo)}</b></span></summary>
+    <div class="wk-body">
       <div class="w5">
-        <label class="f">O quê (nome da ação)<textarea data-act="p" data-f="acoes" placeholder="Descreva a ação (comece com um verbo)">${esc(r.acoes)}</textarea><span class="hint2">É o mesmo campo da coluna “Ação (o quê)” do Plano Operacional: o que mudar aqui muda lá, e vice-versa.</span></label>
+        <label class="f">O quê (nome da ação)<textarea data-act="p" data-f="acoes" placeholder="Descreva a ação (comece com um verbo)">${esc(r.acoes)}</textarea><span class="hint2">É o mesmo campo “Ação (o quê)” do Plano Operacional: o que mudar aqui muda lá, e vice-versa.</span></label>
         <label class="f">Por quê<textarea data-act="p" data-f="por" placeholder="Por que esta ação é necessária?">${esc(r.por)}</textarea></label>
         <label class="f">Onde<input data-act="p" data-f="onde" value="${esc(r.onde)}" placeholder="Local onde será realizada"></label>
         <label class="f">Quem (responsável)<input data-act="p" data-f="responsavel" value="${esc(r.responsavel)}"></label>
@@ -871,24 +943,41 @@ function viewTrabalho(D){
         <label class="f">Como (visão geral)<textarea data-act="p" data-f="como" placeholder="De que forma será feita?">${esc(r.como)}</textarea></label>
         <label class="f">Quanto (soma das atividades)<div class="totalbar" style="margin-top:4px"><b class="wkSub">${money(r.custo)}</b></div></label>
       </div>
-      ${tabela}
-      <div class="toolbar"><button class="btn sm" data-act="add-w">➕ Adicionar atividade</button><button class="btn sm sec" data-act="sug-w">Sugerir atividades a partir da ação</button><span class="count">Tudo continua editável: a sugestão é só um ponto de partida.</span></div>
-    </section>`; }).join('');
-  const resumo = `<section class="card"><h2>Resumo de custos</h2><div class="tw" style="max-height:none"><table><thead><tr>${th('#','Ação','Subtotal')}</tr></thead><tbody>${D.plano.map((r,i) => `<tr data-sum="${esc(r.key)}"><td class="n">${i+1}</td><td class="t nm">${esc(firstLine(r.acoes) || firstLine(r.objetivo))}</td><td class="t money wkSub">${money(r.custo)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2" style="text-align:right">Custo total de todas as ações</td><td class="money wkTotal">${money(D.custoTotal)}</td></tr></tfoot></table></div></section>`;
+      <h3 style="margin-top:4px">Atividades desta ação</h3>
+      <div class="tw" style="max-height:none"><table><thead><tr>${th('#','Atividade','Objetivo da atividade','Metodologia','Mat. didáticos','Meios de verificação / indicadores','Responsável','Início','Fim','Quanto custa (R$)','')}</tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="9" style="text-align:right">Subtotal da ação ${r.num}</td><td class="money wkSub">${money(r.custo)}</td><td></td></tr></tfoot></table></div>
+      <div class="toolbar"><button class="btn sm" data-act="add-w">➕ Adicionar atividade</button><button class="btn sm sec" data-act="sug-w">Sugerir atividades a partir da ação</button><button class="btn sm sec" data-act="fit-w" title="Ajusta o início e o término da ação ao período das atividades">Ajustar datas da ação às atividades</button><span class="spacer"></span><button class="btn sm sec" data-act="go" data-tab="plano">Ver no Plano Operacional</button><button class="btn sm warn" data-act="del-act">🗑 Excluir esta ação</button></div>
+    </div></details>`;
+}
+function viewTrabalho(D){
+  if (!D.plano.length) return `<section class="card"><h2>Plano de trabalho</h2>${emptyMsg('Ainda não há ações','As ações vêm do Plano Operacional, que é gerado a partir dos Dados.',goDados)}</section>`;
+  const first = D.plano[0].key;
+  const head = `<section class="card"><h2>Plano de trabalho</h2>${flowBar('ativ')}
+    <p class="muted">Cada <b>objetivo</b> tem várias <b>ações</b>, e cada ação tem o seu conjunto de <b>atividades</b>. Abra uma ação (clique no título), complete o 5W2H e liste as atividades com metodologia, materiais, meios de verificação, responsável, datas e custo. O <b>orçamento</b> e o <b>cronograma</b> são gerados a partir das atividades. Se uma atividade se repete em outro período, use ⧉ para duplicá-la e mude as datas.</p>
+    <div class="totalbar">Custo total de todas as ações: <b class="wkTotal">${money(D.custoTotal)}</b></div></section>`;
+  const blocos = D.grupos.map(g => {
+    const dk = g.derivedKey, sub = g.rows.reduce((t,r) => t + r.custo, 0);
+    const topo = `<section class="card objh"${dk ? ` data-key="${esc(dk)}"` : ''}>
+      <div class="obj-h"><span class="badge b-${codOf(g.tipo)||'FO'}">Objetivo ${g.n}</span><span class="muted" style="margin:0">${esc(g.tipo)}</span></div>
+      <p class="obj-t">${esc(g.objetivo)}</p>
+      <div class="toolbar"><span class="count">Custo do objetivo: <b class="gSub" data-g="${esc(g.cruz)}">${money(sub)}</b></span><span class="spacer"></span>${dk ? '<button class="btn sm" data-act="add-a">➕ Adicionar ação a este objetivo</button>' : ''}</div></section>`;
+    return topo + g.rows.map(r => cardAcao(r, openCards.has(r.key) || (openInit && r.key === first))).join('');
+  }).join('');
+  const resumo = `<section class="card"><h2>Resumo de custos</h2><div class="tw" style="max-height:none"><table><thead><tr>${th('#','Ação','Subtotal')}</tr></thead><tbody>${D.plano.map(r => `<tr data-sum="${esc(r.key)}"><td class="n"><b>${r.num}</b></td><td class="t nm">${esc(firstLine(r.acoes) || firstLine(r.objetivo))}</td><td class="t money wkSub">${money(r.custo)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2" style="text-align:right">Custo total de todas as ações</td><td class="money wkTotal">${money(D.custoTotal)}</td></tr></tfoot></table></div></section>`;
   const grade = `<section class="card"><h2>Orçamento por período</h2><p class="muted">Referência do custo do projeto ao longo do tempo, conforme as datas das atividades.</p><div id="budgetBox">${budgetHtml(budgetModel(D))}</div></section>`;
-  return head + cards + resumo + grade;
+  return head + blocos + resumo + grade;
 }
 function updateBudget(){ const b = $('#budgetBox'); if (b) b.innerHTML = budgetHtml(budgetModel(compute())); }
 function updateNames(key, val){
   const nm = firstLine(val) || '(descreva a ação)';
-  document.querySelectorAll('#view section.wk').forEach(sec => { if (sec.dataset.key === key){ const e = sec.querySelector('.wkName'); if (e) e.textContent = nm; } });
+  document.querySelectorAll('#view .wk').forEach(sec => { if (sec.dataset.key === key){ const e = sec.querySelector('.wkName'); if (e) e.textContent = nm; } });
   document.querySelectorAll('#view tr[data-sum]').forEach(tr => { if (tr.dataset.sum === key){ const e = tr.querySelector('.nm'); if (e) e.textContent = nm; } });
 }
 function updateWorkTotals(){
   let tot = 0;
-  document.querySelectorAll('#view section.wk').forEach(sec => { const c = custoDe(planObj(sec.dataset.key)); tot += c; sec.querySelectorAll('.wkSub').forEach(e => e.textContent = money(c)); });
+  document.querySelectorAll('#view .wk').forEach(sec => { const c = custoDe(planObj(sec.dataset.key)); tot += c; sec.querySelectorAll('.wkSub').forEach(e => e.textContent = money(c)); });
   document.querySelectorAll('#view tr[data-sum]').forEach(tr => { tr.querySelector('.wkSub').textContent = money(custoDe(planObj(tr.dataset.sum))); });
   document.querySelectorAll('#view .wkTotal').forEach(e => e.textContent = money(tot));
+  const D = compute(); document.querySelectorAll('#view .gSub').forEach(e => { const g = D.grupos.find(q => q.cruz === e.dataset.g); if (g) e.textContent = money(g.rows.reduce((t,r) => t + r.custo, 0)); });
   updateBudget();
 }
 
@@ -975,7 +1064,7 @@ function viewRelatorio(D){
       <div class="full note">💡 Cronograma flexível: revise prazos conforme avanço.</div></div>
 
     ${R.orc.some(o => o.sub > 0) ? `<div class="rs">💰 Orçamento previsto</div>
-    <div class="tw"><table class="grid"><thead><tr><th>Ação</th><th style="text-align:right">Custo previsto</th></tr></thead><tbody>${R.orc.map(o => `<tr><td class="t">${esc(o.acao)}</td><td class="t money">${money(o.sub)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Custo total de todas as ações</td><td class="money">${money(R.orcTotal)}</td></tr></tfoot></table></div>
+    <div class="tw"><table class="grid"><thead><tr><th>Ação</th><th style="text-align:right">Custo previsto</th></tr></thead><tbody>${R.orc.map(o => `<tr class="n${o.nivel}"><td class="t" style="${o.nivel ? 'padding-left:24px' : ''}">${esc(o.acao)}</td><td class="t money">${money(o.sub)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Custo total de todas as ações</td><td class="money">${money(R.orcTotal)}</td></tr></tfoot></table></div>
     <div class="rs">💰 Orçamento por período (grade)</div>
     ${budgetHtml(R.orcGrid)}` : ''}
 
@@ -1060,6 +1149,7 @@ view.addEventListener('input', e => {
   else if (a === 'cfg' && t.tagName === 'INPUT' && t.type !== 'number'){ state.config[t.dataset.f] = t.value; saveSoon(); }
   else if (a === 'rasc'){ state.rascunho = t.value; saveSoon(); }
 });
+view.addEventListener('toggle', e => { const d = e.target; if (d && d.matches && d.matches('details.wk')){ openInit = false; if (d.open) openCards.add(d.dataset.key); else openCards.delete(d.dataset.key); } }, true);
 view.addEventListener('change', e => {
   const t = e.target, a = t.dataset.act; if (!a) return;
   if (a === 'd' && t.dataset.f === 'pontuacao'){ const v = t.value === '' ? '' : clamp(num(t.value),0,10); t.value = v; state.dados[+t.closest('tr').dataset.i].pontuacao = v; updateDadosRow(+t.closest('tr').dataset.i); saveSoon(); }
@@ -1102,27 +1192,35 @@ document.addEventListener('click', e => {
     case 'ins-w': { const key = b.closest('[data-key]').dataset.key, r = compute().plano.find(x => x.key === key), o = planObj(key), i = +tr.dataset.a; if (!r) break;
       const base = (o.ativ || [])[i] || {};
       (o.ativ = o.ativ || []).splice(i+1, 0, { atividade:'', objetivo:'', metodologia:'', materiais:'', verificacao:'', responsavel:base.responsavel || '', inicio:base.inicio || r.inicio, fim:base.fim || r.fim, custo:'' });
-      render(); { const secs = [...document.querySelectorAll('#view section.wk')].filter(x => x.dataset.key === key); const rr = secs.length ? secs[0].querySelectorAll('tbody tr')[i+1] : null; const ta = rr && rr.querySelector('textarea'); if (ta) ta.focus(); } break; }
+      render(); { const secs = [...document.querySelectorAll('#view .wk')].filter(x => x.dataset.key === key); const rr = secs.length ? secs[0].querySelectorAll('tbody tr')[i+1] : null; const ta = rr && rr.querySelector('textarea'); if (ta) ta.focus(); } break; }
     case 'dup-w': { const key = b.closest('[data-key]').dataset.key, o = planObj(key), i = +tr.dataset.a, a = (o.ativ || [])[i]; if (!a) break;
       o.ativ.splice(i+1, 0, JSON.parse(JSON.stringify(a))); toast('⧉ Atividade duplicada. Ajuste as datas para o novo período.'); render(); break; }
-    case 'add-a': { const r = compute().plano.find(x => x.key === tr.dataset.key); if (!r) break;
-      state.manual.push({ id:state.seq++, after:r.manual ? r.after : r.key, objetivo:r.objetivo, tipo:r.tipo, score:r.score, meta:r.meta, acoes:'',
-        responsavel:'A definir', inicio:r.inicio, fim:r.fim, recursos:'A definir', kpi:r.kpi, metaNum:r.metaNum, status:'Não Iniciado', riscos:'A identificar', historico:HIST_OPT[0] });
-      toast('➕ Nova ação criada neste objetivo. Descreva-a na coluna “Ação (o quê)”.'); render(); break; }
+    case 'add-a': { const key = b.closest('[data-key]').dataset.key, r = compute().plano.find(x => x.key === key); if (!r) break;
+      const id = state.seq++;
+      state.manual.push({ id, after:key, objetivo:r.objetivo, tipo:r.tipo, score:r.score, meta:r.meta, acoes:'', responsavel:'A definir', inicio:r.inicio, fim:r.fim,
+        recursos:'A definir', kpi:r.kpi, metaNum:r.metaNum, status:'Não Iniciado', riscos:'A identificar', historico:HIST_OPT[0] });
+      openCards.add('man:'+id); openInit = false;
+      toast('➕ Nova ação criada. A tabela de atividades dela já está no Plano de trabalho.'); render();
+      { const el = [...document.querySelectorAll('#view [data-key]')].find(x => x.dataset.key === 'man:'+id), ta = el && el.querySelector('textarea[data-f="acoes"]'); if (ta){ ta.focus(); ta.scrollIntoView({ block:'center' }); } } break; }
+    case 'goto-w': { const key = b.closest('[data-key]').dataset.key; openCards.add(key); openInit = false; tab = 'trabalho'; render();
+      setTimeout(() => { const el = [...document.querySelectorAll('details.wk')].find(x => x.dataset.key === key); if (el) el.scrollIntoView({ block:'start' }); }, 30); break; }
+    case 'fit-w': { const key = b.closest('[data-key]').dataset.key, r = compute().plano.find(x => x.key === key); if (!r) break;
+      const [i,f] = acaoSpan(r); if (i && f){ const o = planObj(key); o.inicio = i; o.fim = f; toast('📅 Datas da ação ajustadas ao período das atividades.'); render(); } else toast('Preencha as datas das atividades primeiro.','err'); break; }
+    case 'del-act': case 'del-m': removerAcao(b.closest('[data-key]').dataset.key); break;
     case 'add-w': { const key = b.closest('[data-key]').dataset.key, r = compute().plano.find(x => x.key === key), o = planObj(key); if (!r) break;
       (o.ativ = o.ativ || []).push({ atividade:'', objetivo:'', metodologia:'', materiais:'', verificacao:'', responsavel:r.responsavel === 'A definir' ? '' : r.responsavel, inicio:r.inicio, fim:r.fim, custo:'' });
-      render(); { const secs = [...document.querySelectorAll('#view section.wk')].filter(x => x.dataset.key === key); const tas = secs.length ? secs[0].querySelectorAll('tbody tr:last-child textarea') : []; if (tas.length) tas[0].focus(); } break; }
+      render(); { const secs = [...document.querySelectorAll('#view .wk')].filter(x => x.dataset.key === key); const tas = secs.length ? secs[0].querySelectorAll('tbody tr:last-child textarea') : []; if (tas.length) tas[0].focus(); } break; }
     case 'del-w': { const key = b.closest('[data-key]').dataset.key, o = planObj(key), i = +tr.dataset.a, a = (o.ativ || [])[i];
       if (a && (a.atividade || a.custo) && !confirm('Remover a atividade “'+(a.atividade||'sem nome')+'”?')) break; (o.ativ || []).splice(i,1); render(); break; }
     case 'sug-w': { const key = b.closest('[data-key]').dataset.key, r = compute().plano.find(x => x.key === key), o = planObj(key); if (!r) break;
       if ((o.ativ || []).length && !confirm('Esta ação já tem atividades. Acrescentar as sugestões ao final da tabela?')) break;
-      const linhas = String(r.acoes || '').split('\n').map(x => x.replace(/^\s*\d+[\)\.\-]\s*/, '').trim()).filter(Boolean);
-      if (!linhas.length){ toast('Escreva antes as etapas da ação (uma por linha) no campo “O quê”.','err'); break; }
+      let linhas = String(r.acoes || '').split('\n').map(x => x.replace(/^\s*\d+[\)\.\-]\s*/, '').trim()).filter(Boolean);
+      if (!linhas.length){ toast('Escreva antes a ação no campo “O quê”.','err'); break; }
+      if (linhas.length === 1) linhas = ['Planejar e organizar', 'Realizar a ação', 'Avaliar e registrar os resultados'];   // modelo básico, sempre editável
       const dts = splitDates(r.inicio, r.fim, linhas.length);
       o.ativ = (o.ativ || []).concat(linhas.map((l,k) => ({ atividade:l, objetivo:'', metodologia:'', materiais:'', verificacao:'', responsavel:r.responsavel === 'A definir' ? '' : r.responsavel, inicio:dts[k] ? dts[k][0] : r.inicio, fim:dts[k] ? dts[k][1] : r.fim, custo:'' })));
-      toast('✅ Atividades sugeridas a partir das etapas. Complete objetivo, metodologia e custo.'); render(); break; }
+      toast('✅ Atividades sugeridas. Edite, exclua ou acrescente o que precisar e complete metodologia, materiais e custo.'); render(); break; }
     case 'dup': duplicar(tr.dataset.key); break;
-    case 'del-m': if (confirm('Excluir esta cópia da linha?')){ state.manual = state.manual.filter(x => 'man:'+x.id !== tr.dataset.key); render(); } break;
     case 'h-restore': restaurar(+tr.dataset.h); render(); break;
     case 'h-del': if (confirm('Excluir este registro do Histórico definitivamente? A estratégia poderá voltar às Metas.')){ state.historico.splice(+tr.dataset.h,1); render(); } break;
     case 'example': carregarExemplo(); break;
@@ -1291,7 +1389,7 @@ async function exportXlsx(blank){
         const base = [r.cruz, cnt[r.cruz], r.acoes, r.por || '', r.onde || '', r.responsavel, r.como || ''];
         const list = r.ativ && r.ativ.length ? r.ativ : [null], first = ws.rowCount + 1;
         list.forEach(a => ws.addRow(base.concat(a ? [a.atividade, a.objetivo, a.metodologia, a.materiais || '', a.verificacao || '', a.responsavel, dateToCell(a.inicio), dateToCell(a.fim), (a.custo === '' || a.custo == null) ? null : num(a.custo)] : ['','','','','','',null,null,null])));
-        const last = ws.rowCount, sr = ws.addRow(['','','','','','','','SUBTOTAL — Ação '+(i+1)]);
+        const last = ws.rowCount, sr = ws.addRow(['','','','','','','','SUBTOTAL — Ação '+r.num]);
         sr.getCell(16).value = { formula:'SUM(P'+first+':P'+last+')', result:r.custo };
         for (let c=1; c<=16; c++) fillCell(sr.getCell(c)); sr.font = { bold:true }; subs.push(sr.number);
       });
@@ -1311,17 +1409,17 @@ async function exportXlsx(blank){
 
     { const G = gridModel(D);
       ws = mk('Cronograma_Detalhado',['Ação / atividade','Responsável','Início','Fim'].concat(G.cols),[50,22,12,12].concat(G.cols.map(() => 7)));
-      G.rows.forEach(r => { const row = ws.addRow([(r.nivel ? '    ' : '')+r.nome, r.resp, dateToCell(r.ini), dateToCell(r.fim)].concat(G.cols.map(() => '')));
-        if (!r.nivel) row.font = { bold:true };
+      G.rows.forEach(r => { const row = ws.addRow(['    '.repeat(r.nivel)+r.nome, r.resp, dateToCell(r.ini), dateToCell(r.fim)].concat(G.cols.map(() => '')));
+        if (r.nivel < 2) row.font = { bold:true };
         r.on.forEach((on,k) => { if (on){ const c = row.getCell(5+k); c.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FF0E5A63' } }; } }); });
       ws.getColumn(3).numFmt = 'dd/mm/yyyy'; ws.getColumn(4).numFmt = 'dd/mm/yyyy'; }
 
     { const B = budgetModel(D), nC = B.cols.length + (B.sem ? 1 : 0), colL = k => { let n = k+1, t = ''; while (n > 0){ const m = (n-1) % 26; t = String.fromCharCode(65+m)+t; n = Math.floor((n-1)/26); } return t; };
       ws = mk('Orcamento_Periodo',['Ação / atividade','Total (R$)'].concat(B.cols, B.sem ? ['Sem data'] : []),[52,16].concat(B.cols.map(() => 13), B.sem ? [13] : []));
       const r2 = v => v ? Math.round(v*100)/100 : null, actRows = [];
-      B.rows.forEach(r => { const row = ws.addRow([(r.nivel ? '    ' : '')+r.nome, null].concat(r.vals.map(r2), B.sem ? [r2(r.sem)] : []));
+      B.rows.forEach(r => { const row = ws.addRow(['    '.repeat(r.nivel)+r.nome, null].concat(r.vals.map(r2), B.sem ? [r2(r.sem)] : []));
         row.getCell(2).value = { formula:'SUM(C'+row.number+':'+colL(1+nC)+row.number+')', result:r.total };
-        if (!r.nivel){ row.font = { bold:true }; actRows.push(row.number); } });
+        if (r.nivel < 2) row.font = { bold:true }; if (!r.nivel) actRows.push(row.number); });
       if (B.rows.length){
         const tot = ws.addRow(['TOTAL DO PERÍODO']);
         for (let c=2; c<=2+nC; c++){ const L = colL(c-1); tot.getCell(c).value = { formula:'SUM('+actRows.map(n => L+n).join(',')+')', result:c === 2 ? B.tot.total : (c-3 < B.cols.length ? B.tot.vals[c-3] : B.tot.sem) }; }
@@ -1351,7 +1449,7 @@ async function exportXlsx(blank){
     if (R.gut.length){ sec('🔺 PROBLEMAS PRIORITÁRIOS (MATRIZ GUT)'); R.gut.forEach(t => line(t,'Gravidade × Urgência × Tendência.')); ws.addRow([]); }
     sec('⚙️ PLANO DE AÇÃO RESUMIDO'); line('Ação principal','Prazo e responsável').font = { bold:true }; R.plano.forEach(p => line(p.acao,p.prazo)); ws.addRow([]);
     if (R.orc.some(o => o.sub > 0)){ sec('💰 ORÇAMENTO PREVISTO'); line('Ação','Custo previsto').font = { bold:true };
-      R.orc.forEach(o => { const rr = line(o.acao, o.sub); rr.getCell(2).numFmt = '"R$" #,##0.00'; rr.getCell(2).alignment = { horizontal:'left' }; });
+      R.orc.forEach(o => { const rr = line((o.nivel ? '    ' : '')+o.acao, o.sub); rr.getCell(2).numFmt = '"R$" #,##0.00'; rr.getCell(2).alignment = { horizontal:'left' }; });
       const tt = line('Custo total de todas as ações', R.orcTotal); tt.font = { bold:true }; tt.getCell(2).numFmt = '"R$" #,##0.00'; tt.getCell(2).alignment = { horizontal:'left' }; ws.addRow([]); }
     sec('📈 INDICADORES DE ACOMPANHAMENTO'); line('Indicador','Meta / Situação').font = { bold:true }; R.kpis.forEach(k => line(k.kpi,k.situacao)); ws.addRow([]);
     sec('🗓️ CRONOGRAMA PREVISTO'); line('Iniciativa','Período previsto').font = { bold:true }; R.crono.forEach(k => line(k.ini,k.trim)); ws.addRow([]);
@@ -1441,7 +1539,7 @@ async function importarXlsx(file){
       descricao:txt(row.getCell(4).value), pontuacao:p === '' ? '' : clamp(num(p),0,10), peso:String(clamp(Math.round(num(w))||1,1,3)) });
   }
   if (ns.dados.length > ns.config.maxDados) ns.config.maxDados = ns.dados.length;
-  const antigo = state; state = ns;   // a partir daqui o compute() enxerga os dados importados
+  const antigo = state; state = ns; NOSEED = true;   // a partir daqui o compute() enxerga os dados importados
 
   try {
     const D0 = compute();
@@ -1468,7 +1566,7 @@ async function importarXlsx(file){
           const def = D0.defs[key] || {}, o = {};
           Object.keys(campos).forEach(k => { const v = campos[k]; if (v === '' || v == null) return;
             if (k !== 'inicio' && k !== 'fim' && String(def[k]) === String(v)) return; o[k] = v; });
-          ns.plano[key] = o;
+          o.seeded = true; ns.plano[key] = o;
         }
       }
     }
@@ -1511,10 +1609,11 @@ async function importarXlsx(file){
         status:txt(row.getCell(8).value), dataStatus:parseDateAny(cv(row.getCell(9).value)) || todayISO(), pct, obs:txt(row.getCell(11).value),
         snap:{ meta:txt(row.getCell(4).value), acoes:txt(row.getCell(5).value), responsavel:txt(row.getCell(6).value), inicio:pp[0]||'', fim:pp[1]||'', status:txt(row.getCell(8).value) } });
     }
+    NOSEED = false;
     const moved = checkMove();
     tab = 'dados'; render();
     toast('✅ “'+file.name+'” importado: '+ns.dados.length+' fatores.'+(aviso.length?' Atenção: '+aviso.join(', ')+'.':''));
-  } catch(err){ state = antigo; throw err; }
+  } catch(err){ NOSEED = false; state = antigo; throw err; }
 }
 
 /* ---------- início ---------- */
